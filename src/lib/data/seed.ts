@@ -285,7 +285,7 @@ const milestonePlans: MilestonePlan[] = [
   { id: "lyra-m2", projectId: "lyra", name: "M2 Carrier integrations", start: -50, due: -7, total: 30, done: 30, recent: 18 },
   { id: "lyra-m3", projectId: "lyra", name: "M3 Route optimizer", start: -7, due: 35, total: 60, done: 6, recent: 6 },
   { id: "orion-m1", projectId: "orion", name: "M1 Meter data pipeline", start: -60, due: -13, total: 30, done: 30, recent: 6 },
-  { id: "orion-m2", projectId: "orion", name: "M2 Grid telemetry API", start: -13, due: 7, total: 40, done: 26, recent: 22 },
+  { id: "orion-m2", projectId: "orion", name: "M2 Grid telemetry API", start: -13, due: 10, total: 40, done: 26, recent: 22 },
 ];
 
 // Baselines: due dates agreed at kickoff. Lyra's M2 was re-planned once (delivered a week after its baseline).

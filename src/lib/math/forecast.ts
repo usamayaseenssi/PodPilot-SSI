@@ -1,0 +1,163 @@
+// Forecasting from the records: Monte Carlo landing dates, drift against the baseline, scope change.
+// Every number here is computed from work items and their dates; nothing comes from a model.
+import { company } from "../data/seed";
+import { addDays, daysBetween } from "../dates";
+import { activeMilestone } from "../metrics";
+import type { Issue, Milestone } from "../types";
+
+/** Small seeded PRNG (mulberry32), so a page shows the same forecast on every load. */
+export function rng(seed: string) {
+  let h = 1779033703 ^ seed.length;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+  let a = (h << 13) | (h >>> 19);
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Weeks of throughput history the forecast samples from. */
+export const FORECAST_WEEKS = 4;
+
+export const percentile = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))];
+
+/** Points completed per week for the last `weeks` weeks before `asOf` (oldest first). */
+export function weeklyThroughput(projectId: string, asOf = company.today, weeks = 8): number[] {
+  const done = company.issues.filter((i) => i.projectId === projectId && i.resolvedAt && i.resolvedAt <= asOf);
+  return Array.from({ length: weeks }, (_, k) => {
+    const from = addDays(asOf, -7 * (weeks - k));
+    const to = addDays(asOf, -7 * (weeks - k - 1));
+    return done.filter((i) => i.resolvedAt! > from && i.resolvedAt! <= to).reduce((s, i) => s + i.points, 0);
+  });
+}
+
+/** Work items of a milestone as they stood on `asOf` (created by then; done only if resolved by then). */
+function scopeAsOf(m: Milestone, asOf: string) {
+  const items = company.issues.filter((i) => i.milestoneId === m.id && (!i.createdAt || i.createdAt <= asOf));
+  const isDone = (i: Issue) => !!i.resolvedAt && i.resolvedAt <= asOf;
+  const total = items.reduce((s, i) => s + i.points, 0);
+  const done = items.filter(isDone).reduce((s, i) => s + i.points, 0);
+  return { items, total, done, remaining: total - done };
+}
+
+export interface Landing {
+  milestoneId: string;
+  remaining: number;
+  /** Days from `asOf` until done, at 50% and 85% confidence. */
+  p50Days: number;
+  p85Days: number;
+  p50Date: string;
+  p85Date: string;
+  /** Distribution of simulated landing weeks: [weeksFromNow, share of simulations]. */
+  histogram: { weeks: number; share: number }[];
+  /** Weekly throughput samples used (points per week). */
+  samples: number[];
+  /** Confidence in the forecast and why (data quality). */
+  confidence: { level: "high" | "medium" | "low"; reasons: string[] };
+}
+
+/**
+ * Monte Carlo: resample the last 4 weeks of throughput 10,000 times until the remaining work is done.
+ * `capacityFactor` scales throughput (e.g. 1.2 when a person is added) for what-if planning.
+ */
+export function monteCarlo(projectId: string, opts: { asOf?: string; sims?: number; capacityFactor?: number; milestone?: Milestone } = {}): Landing {
+  const asOf = opts.asOf ?? company.today;
+  const m = opts.milestone ?? activeMilestone(projectId);
+  const sims = opts.sims ?? 10_000;
+  const { remaining, items } = scopeAsOf(m, asOf);
+  // Recent pace: the last 4 weeks (teams change speed between milestones; older weeks mislead).
+  let samples = weeklyThroughput(projectId, asOf, FORECAST_WEEKS).map((x) => x * (opts.capacityFactor ?? 1));
+  const reasons: string[] = [];
+  const zeroWeeks = samples.filter((x) => x === 0).length;
+  if (zeroWeeks >= 2) reasons.push(`${zeroWeeks} of the last ${FORECAST_WEEKS} weeks had no completed work`);
+  const unestimated = items.filter((i) => !i.points).length;
+  if (unestimated) reasons.push(`${unestimated} items have no estimate`);
+  const late = items.filter((i) => i.addedAfterBaseline && !i.resolvedAt).length;
+  if (late > items.length * 0.25) reasons.push(`${late} open items were added after the baseline`);
+  if (samples.every((x) => x === 0)) samples = [1];
+
+  const r = rng(`${projectId}|${m.id}|${asOf}|${opts.capacityFactor ?? 1}`);
+  const weeks: number[] = [];
+  const counts = new Map<number, number>();
+  for (let s = 0; s < sims; s++) {
+    let left = remaining;
+    let w = 0;
+    while (left > 0 && w < 104) {
+      left -= samples[Math.floor(r() * samples.length)];
+      w++;
+    }
+    weeks.push(w);
+    counts.set(w, (counts.get(w) ?? 0) + 1);
+  }
+  weeks.sort((a, b) => a - b);
+  // Convert weeks to days within the last week, using the mean throughput, so dates are not all Fridays.
+  const mean = samples.reduce((a, b) => a + b, 0) / samples.length || 1;
+  const toDays = (w: number) => (remaining <= 0 ? 0 : Math.max(1, Math.round((w - 1) * 7 + Math.min(7, (7 * (remaining % mean || mean)) / mean))));
+  const p50Days = toDays(percentile(weeks, 0.5));
+  const p85Days = Math.max(p50Days, toDays(percentile(weeks, 0.85)));
+  const level = reasons.length === 0 ? "high" : reasons.length === 1 ? "medium" : "low";
+  return {
+    milestoneId: m.id,
+    remaining,
+    p50Days,
+    p85Days,
+    p50Date: addDays(asOf, p50Days),
+    p85Date: addDays(asOf, p85Days),
+    histogram: [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([w, c]) => ({ weeks: w, share: c / sims })),
+    samples,
+    confidence: { level, reasons },
+  };
+}
+
+export interface DriftPoint {
+  date: string;
+  /** Days late (positive) or early (negative) against the baseline, at 50% and 85% confidence. */
+  p50: number;
+  p85: number;
+}
+
+/** The forecast re-computed for each of the last `days` days, using only what was known that day. */
+export function driftSeries(projectId: string, days = 30): { points: DriftPoint[]; ratePerDay: number; baselineDue: string; milestone: string } {
+  const m = activeMilestone(projectId);
+  const baseline = m.baselineDue ?? m.dueDate;
+  const points: DriftPoint[] = [];
+  for (let d = days; d >= 0; d -= 2) {
+    const asOf = addDays(company.today, -d);
+    if (asOf < m.startDate) continue;
+    const l = monteCarlo(projectId, { asOf, sims: 1500, milestone: m });
+    points.push({ date: asOf, p50: daysBetween(baseline, l.p50Date), p85: daysBetween(baseline, l.p85Date) });
+  }
+  // Least-squares slope of the P50 drift over the last 7 days.
+  const recent = points.filter((p) => daysBetween(p.date, company.today) <= 7);
+  let ratePerDay = 0;
+  if (recent.length >= 2) {
+    const xs = recent.map((p) => -daysBetween(p.date, company.today));
+    const ys = recent.map((p) => p.p50);
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+    const den = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+    ratePerDay = den ? Math.round((xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / den) * 100) / 100 : 0;
+  }
+  return { points, ratePerDay, baselineDue: baseline, milestone: m.name };
+}
+
+/** Weekly scope of the active milestone: baseline work, added after baseline, rework, and done. */
+export function scopeSeries(projectId: string, weeks = 8) {
+  const m = activeMilestone(projectId);
+  const items = company.issues.filter((i) => i.milestoneId === m.id);
+  return Array.from({ length: weeks + 1 }, (_, k) => {
+    const asOf = addDays(company.today, -7 * (weeks - k));
+    const present = items.filter((i) => !i.createdAt || i.createdAt <= asOf);
+    const pts = (f: (i: Issue) => boolean) => present.filter(f).reduce((s, i) => s + i.points, 0);
+    return {
+      week: asOf,
+      baseline: pts((i) => !i.addedAfterBaseline),
+      added: pts((i) => !!i.addedAfterBaseline && !i.rework),
+      rework: pts((i) => !!i.rework),
+      done: pts((i) => !!i.resolvedAt && i.resolvedAt <= asOf),
+    };
+  });
+}

@@ -12,8 +12,8 @@ type Pt = { x: number; y: number };
 
 // ---------------------------------------------------------------- floor plan (grid units)
 const DESKS: Record<string, { at: Pt; label: string; color: string }> = {
-  Orchestrator: { at: { x: 2.4, y: 5.4 }, label: "Orchestrator", color: "var(--ink-2)" },
-  "Scenario Agent": { at: { x: 2.4, y: 7.4 }, label: "Scenario", color: "var(--serious)" },
+  Orchestrator: { at: { x: 2.0, y: 4.9 }, label: "Orchestrator", color: "var(--ink-2)" },
+  "Scenario Agent": { at: { x: 3.0, y: 6.6 }, label: "Scenario", color: "var(--serious)" },
   "Delivery Analyst": { at: { x: 5.2, y: 3.4 }, label: "Delivery", color: "var(--s1)" },
   "Engineering Analyst": { at: { x: 7.4, y: 3.4 }, label: "Engineering", color: "var(--s2)" },
   "Capacity Analyst": { at: { x: 9.6, y: 3.4 }, label: "Capacity", color: "var(--s3)" },
@@ -450,8 +450,8 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
           <text x={pdLabel.X} y={pdLabel.Y + 16} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--accent-ink)">
             {pdFirst}&apos;s office (PD)
           </text>
-          <polygon points={zone(1.2, 4.3, 3.7, 7.0)} fill="var(--surface-2)" opacity={0.5} />
-          <text x={iso({ x: 1.2, y: 4.1 }).X - 6} y={iso({ x: 1.2, y: 4.1 }).Y} textAnchor="end" fontSize={10} fontWeight={600} fill="var(--ink-2)">
+          <polygon points={zone(1.0, 3.9, 3.9, 7.6)} fill="var(--surface-2)" opacity={0.5} />
+          <text x={iso({ x: 1.0, y: 3.7 }).X - 6} y={iso({ x: 1.0, y: 3.7 }).Y} textAnchor="end" fontSize={10} fontWeight={600} fill="var(--ink-2)">
             Orchestration
           </text>
           <polygon points={zone(4.2, 2.5, 10.6, 6.5)} fill="var(--surface-2)" opacity={0.5} />
