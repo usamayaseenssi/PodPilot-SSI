@@ -1,100 +1,127 @@
 @import "tailwindcss";
 
-/* Tokens follow the dataviz reference palette: neutral surfaces, one accent, reserved status
-   colours (always paired with an icon + label), categorical slots for agent identity. */
+/* PodPilot "Studio" design system.
+   Bright product with depth: soft coloured light behind the page, translucent glass panels,
+   an indigo → coral gradient used sparingly for emphasis, semantic status colours kept apart
+   from the categorical slots. Categorical slots validated (dataviz validator) in both themes. */
 :root {
   color-scheme: light;
-  /* Flight-ops palette: cool paper, deep-navy ink, one runway-blue accent. */
-  --page: #f6f7f9;
+  --page: #f6f6fb;
   --surface: #ffffff;
-  --surface-2: #eef2f7;
-  --ink: #0f1b2d;
-  --ink-2: #55627a;
-  --muted: #6b7689;
-  --line: #dde3ec;
-  --axis: #b9c3d1;
-  --accent: #2a78d6;
-  --accent-ink: #1c5cab;
-  --accent-wash: #dbe9fb;
-  --good: #0ca30c;
-  --warn: #fab219;
-  --serious: #ec835a;
-  --crit: #d03b3b;
-  --good-ink: #006300;
-  --warn-ink: #8a5a00;
-  --crit-ink: #b42d2d;
-  --s1: #2a78d6;
-  --s2: #eb6834;
-  --s3: #1baf7a;
-  --s4: #eda100;
-  --s5: #e87ba4;
-  --s6: #008300;
-  /* Ordinal ramp for skill levels 1-5 (validated, light end clears the surface). */
-  --lv1: #86b6ef;
-  --lv2: #5598e7;
-  --lv3: #2a78d6;
-  --lv4: #1c5cab;
-  --lv5: #104281;
+  --surface-2: #f0effa;
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-line: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 1px 2px rgb(40 30 120 / 0.04), 0 12px 32px -14px rgb(79 70 229 / 0.22);
+  --ink: #14142b;
+  --ink-2: #565677;
+  --muted: #6e6e8f;
+  --line: #e4e3f1;
+  --axis: #c3c2da;
+  --accent: #4f46e5;
+  --accent-ink: #3f37c9;
+  --accent-wash: #ebe9ff;
+  --coral: #f2604f;
+  --grad: linear-gradient(90deg, #4f46e5, #a24bd8 55%, #f2604f);
+  --glow-1: #e5e1ff;
+  --glow-2: #ffe6e1;
+  --glow-3: #dcf5f1;
+  /* Status: reserved, always shown with a label or icon. */
+  --good: #16a34a;
+  --warn: #f59e0b;
+  --serious: #f97316;
+  --crit: #dc2626;
+  --good-ink: #15803d;
+  --warn-ink: #a15c00;
+  --crit-ink: #b91c1c;
+  /* Categorical (projects, agents). Order matters: validated as adjacent pairs. */
+  --s1: #4f46e5;
+  --s2: #f2604f;
+  --s3: #0284c7;
+  --s4: #d97706;
+  --s5: #c026d3;
+  --s6: #0d9488;
+  /* Ordinal ramp for skill levels (indigo, light → dark). */
+  --lv1: #c7c4fb;
+  --lv2: #a29bf6;
+  --lv3: #7c72ef;
+  --lv4: #5a4fe2;
+  --lv5: #3a31b8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --page: #0e1626;
-    --surface: #152033;
-    --surface-2: #1c2a40;
-    --ink: #e8edf5;
-    --ink-2: #b3bfd1;
-    --muted: #8d9ab0;
-    --line: #26354d;
-    --axis: #3a4a63;
-    --accent: #3987e5;
-    --accent-ink: #86b6ef;
-    --accent-wash: #1b3a63;
-    --good-ink: #2fc22f;
-    --warn-ink: #fab219;
-    --crit-ink: #e66767;
-    --s1: #3987e5;
-    --s2: #d95926;
-    --s3: #199e70;
-    --s4: #c98500;
-    --s5: #d55181;
-    --s6: #008300;
-    --lv1: #184f95;
-    --lv2: #256abf;
-    --lv3: #3987e5;
-    --lv4: #6da7ec;
-    --lv5: #9ec5f4;
+    --page: #0f0d22;
+    --surface: #17152e;
+    --surface-2: #211e3d;
+    --glass: rgb(28 25 56 / 0.72);
+    --glass-line: rgb(255 255 255 / 0.08);
+    --glass-shadow: 0 12px 32px -14px rgb(0 0 0 / 0.6);
+    --ink: #eceaff;
+    --ink-2: #b5b2d6;
+    --muted: #8f8cb3;
+    --line: #2c2950;
+    --axis: #45416f;
+    --accent: #8b84f7;
+    --accent-ink: #b0abff;
+    --accent-wash: #29245a;
+    --coral: #ff7a6b;
+    --grad: linear-gradient(90deg, #8b84f7, #c77dea 55%, #ff7a6b);
+    --glow-1: #2a2266;
+    --glow-2: #3d1f33;
+    --glow-3: #123432;
+    --good-ink: #4ade80;
+    --warn-ink: #fbbf24;
+    --crit-ink: #f87171;
+    --s1: #7c74f5;
+    --s2: #e5523f;
+    --s3: #0b8fd1;
+    --s4: #c98208;
+    --s5: #d946ef;
+    --s6: #0f9d8e;
+    --lv1: #2f2a6b;
+    --lv2: #463e9e;
+    --lv3: #6158d6;
+    --lv4: #8b84f7;
+    --lv5: #b9b4ff;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0e1626;
-  --surface: #152033;
-  --surface-2: #1c2a40;
-  --ink: #e8edf5;
-  --ink-2: #b3bfd1;
-  --muted: #8d9ab0;
-  --line: #26354d;
-  --axis: #3a4a63;
-  --accent: #3987e5;
-  --accent-ink: #86b6ef;
-  --accent-wash: #1b3a63;
-  --good-ink: #2fc22f;
-  --warn-ink: #fab219;
-  --crit-ink: #e66767;
-  --s1: #3987e5;
-  --s2: #d95926;
-  --s3: #199e70;
-  --s4: #c98500;
-  --s5: #d55181;
-  --s6: #008300;
-  --lv1: #184f95;
-  --lv2: #256abf;
-  --lv3: #3987e5;
-  --lv4: #6da7ec;
-  --lv5: #9ec5f4;
+  --page: #0f0d22;
+  --surface: #17152e;
+  --surface-2: #211e3d;
+  --glass: rgb(28 25 56 / 0.72);
+  --glass-line: rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 12px 32px -14px rgb(0 0 0 / 0.6);
+  --ink: #eceaff;
+  --ink-2: #b5b2d6;
+  --muted: #8f8cb3;
+  --line: #2c2950;
+  --axis: #45416f;
+  --accent: #8b84f7;
+  --accent-ink: #b0abff;
+  --accent-wash: #29245a;
+  --coral: #ff7a6b;
+  --grad: linear-gradient(90deg, #8b84f7, #c77dea 55%, #ff7a6b);
+  --glow-1: #2a2266;
+  --glow-2: #3d1f33;
+  --glow-3: #123432;
+  --good-ink: #4ade80;
+  --warn-ink: #fbbf24;
+  --crit-ink: #f87171;
+  --s1: #7c74f5;
+  --s2: #e5523f;
+  --s3: #0b8fd1;
+  --s4: #c98208;
+  --s5: #d946ef;
+  --s6: #0f9d8e;
+  --lv1: #2f2a6b;
+  --lv2: #463e9e;
+  --lv3: #6158d6;
+  --lv4: #8b84f7;
+  --lv5: #b9b4ff;
 }
 
 @theme inline {
@@ -109,6 +136,7 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-wash: var(--accent-wash);
+  --color-coral: var(--coral);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-serious: var(--serious);
@@ -116,23 +144,48 @@
   --color-good-ink: var(--good-ink);
   --color-crit-ink: var(--crit-ink);
   --color-warn-ink: var(--warn-ink);
-  --font-sans: var(--font-plex), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-condensed: var(--font-plex-condensed), var(--font-plex), system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-condensed: var(--font-jakarta), system-ui, sans-serif;
 }
 
+/* Soft coloured light behind everything; fixed so panels float over it while scrolling. */
 body {
-  background: var(--page);
   color: var(--ink);
   font-family: var(--font-sans);
+  background-color: var(--page);
+  background-image:
+    radial-gradient(900px 480px at 0% -5%, var(--glow-1), transparent 60%),
+    radial-gradient(800px 420px at 100% 0%, var(--glow-2), transparent 55%),
+    radial-gradient(900px 520px at 60% 110%, var(--glow-3), transparent 60%);
+  background-attachment: fixed;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
-
-/* Dense data (tables, chart labels) uses the condensed width of the same family. */
 .condensed {
   font-family: var(--font-condensed);
+}
+
+/* Glass panel: the one surface style. Radius 18px for panels; inner tiles use 12px. */
+.card {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Gradient text for the one emphasised phrase per screen. */
+.grad-text {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.grad-bg {
+  background: var(--grad);
 }
 
 :focus-visible {
@@ -150,15 +203,3 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .working { animation: none; }
 }
-
-/* SaaS card: white surface, hairline border, soft layered shadow, 12px radius. */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-}
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .card { box-shadow: none; }
-}
-:root[data-theme="dark"] .card { box-shadow: none; }
