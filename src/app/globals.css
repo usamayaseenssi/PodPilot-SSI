@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+/* Tokens follow the dataviz reference palette: neutral surfaces, one accent, reserved status
+   colours (always paired with an icon + label), categorical slots for agent identity. */
+:root {
+  color-scheme: light;
+  /* Flight-ops palette: cool paper, deep-navy ink, one runway-blue accent. */
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --ink: #0f1b2d;
+  --ink-2: #55627a;
+  --muted: #6b7689;
+  --line: #dde3ec;
+  --axis: #b9c3d1;
+  --accent: #2a78d6;
+  --accent-ink: #1c5cab;
+  --accent-wash: #dbe9fb;
+  --good: #0ca30c;
+  --warn: #fab219;
+  --serious: #ec835a;
+  --crit: #d03b3b;
+  --good-ink: #006300;
+  --warn-ink: #8a5a00;
+  --crit-ink: #b42d2d;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --s4: #eda100;
+  --s5: #e87ba4;
+  --s6: #008300;
+  /* Ordinal ramp for skill levels 1-5 (validated, light end clears the surface). */
+  --lv1: #86b6ef;
+  --lv2: #5598e7;
+  --lv3: #2a78d6;
+  --lv4: #1c5cab;
+  --lv5: #104281;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0e1626;
+    --surface: #152033;
+    --surface-2: #1c2a40;
+    --ink: #e8edf5;
+    --ink-2: #b3bfd1;
+    --muted: #8d9ab0;
+    --line: #26354d;
+    --axis: #3a4a63;
+    --accent: #3987e5;
+    --accent-ink: #86b6ef;
+    --accent-wash: #1b3a63;
+    --good-ink: #2fc22f;
+    --warn-ink: #fab219;
+    --crit-ink: #e66767;
+    --s1: #3987e5;
+    --s2: #d95926;
+    --s3: #199e70;
+    --s4: #c98500;
+    --s5: #d55181;
+    --s6: #008300;
+    --lv1: #184f95;
+    --lv2: #256abf;
+    --lv3: #3987e5;
+    --lv4: #6da7ec;
+    --lv5: #9ec5f4;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e1626;
+  --surface: #152033;
+  --surface-2: #1c2a40;
+  --ink: #e8edf5;
+  --ink-2: #b3bfd1;
+  --muted: #8d9ab0;
+  --line: #26354d;
+  --axis: #3a4a63;
+  --accent: #3987e5;
+  --accent-ink: #86b6ef;
+  --accent-wash: #1b3a63;
+  --good-ink: #2fc22f;
+  --warn-ink: #fab219;
+  --crit-ink: #e66767;
+  --s1: #3987e5;
+  --s2: #d95926;
+  --s3: #199e70;
+  --s4: #c98500;
+  --s5: #d55181;
+  --s6: #008300;
+  --lv1: #184f95;
+  --lv2: #256abf;
+  --lv3: #3987e5;
+  --lv4: #6da7ec;
+  --lv5: #9ec5f4;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-axis: var(--axis);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-serious: var(--serious);
+  --color-crit: var(--crit);
+  --color-good-ink: var(--good-ink);
+  --color-crit-ink: var(--crit-ink);
+  --color-warn-ink: var(--warn-ink);
+  --font-sans: var(--font-plex), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-condensed: var(--font-plex-condensed), var(--font-plex), system-ui, sans-serif;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dense data (tables, chart labels) uses the condensed width of the same family. */
+.condensed {
+  font-family: var(--font-condensed);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.working {
+  animation: pulse-dot 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .working { animation: none; }
+}
+
+/* SaaS card: white surface, hairline border, soft layered shadow, 12px radius. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .card { box-shadow: none; }
+}
+:root[data-theme="dark"] .card { box-shadow: none; }

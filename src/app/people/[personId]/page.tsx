@@ -1,0 +1,194 @@
+import Link from "next/link";
+import { ensureView } from "@/lib/view";
+import { notFound } from "next/navigation";
+import { Avatar, KpiCard, PageHeader, Panel } from "@/components/kit";
+import { fmtDate } from "@/components/ui";
+import { company } from "@/lib/data/seed";
+import { portfolioIssues } from "@/lib/issues";
+import { allocationPct } from "@/lib/metrics";
+
+const COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"];
+
+export default async function PersonPage({ params }: { params: Promise<{ personId: string }> }) {
+  await ensureView();
+  const { personId } = await params;
+  const p = company.people.find((x) => x.id === personId);
+  if (!p) notFound();
+
+  const allocs = company.allocations.filter((a) => a.personId === p.id);
+  const total = allocationPct(p.id);
+  const projectOf = (id: string) => company.projects.find((x) => x.id === id)!;
+  const manager = company.people.find((x) => x.id === p.managerId);
+  const reports = company.people.filter((x) => x.managerId === p.id);
+  const issues = company.issues.filter((i) => i.assigneeId === p.id).sort((a, b) => (a.status === "Done" ? 1 : 0) - (b.status === "Done" ? 1 : 0));
+  const open = issues.filter((i) => i.status !== "Done");
+  const authored = company.pullRequests.filter((x) => x.authorId === p.id);
+  const reviewed = company.pullRequests.filter((x) => x.reviewerId === p.id);
+  const leave = (company.leave ?? []).filter((l) => l.personId === p.id && l.recorded);
+  const mentions = portfolioIssues(company.projects.map((x) => x.id)).filter((i) => i.evidence.includes(p.id) || i.title.includes(p.name));
+  const skills = Object.entries(p.skillLevels ?? {}).sort((a, b) => b[1] - a[1]);
+  const pdHref = (projectId: string) => `/pd/${projectOf(projectId).pdId}/projects/${projectId}`;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Person"
+        title={
+          <span className="flex items-center gap-3">
+            <Avatar name={p.name} size={44} /> {p.name}
+          </span>
+        }
+        subtitle={
+          <span>
+            {p.role}
+            {p.level ? ` · level ${p.level}` : ""} · {p.location}
+            {manager && (
+              <>
+                {" "}
+                · reports to{" "}
+                <Link href={`/people/${manager.id}`} className="text-accent-ink hover:underline">
+                  {manager.name}
+                </Link>
+              </>
+            )}
+            {p.email ? ` · ${p.email}` : ""}
+          </span>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <KpiCard label="Allocated" value={`${total}%`} tone={total > 100 ? "bad" : total < 80 ? "warn" : "good"} chip={total > 100 ? "over-booked" : total < 80 ? `${100 - total}% free` : "full"} />
+        <KpiCard label="Open issues" value={open.length} foot={`${issues.length - open.length} done`} />
+        <KpiCard label="Pull requests" value={authored.length} foot={`${reviewed.length} reviewed`} />
+        <KpiCard label="Flagged in issues" value={mentions.length} tone={mentions.length ? "warn" : "good"} />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Panel title="Allocation" subtitle="Share of time by project" className="xl:col-span-2">
+          <div className="relative flex h-6 gap-[2px] overflow-hidden rounded-lg bg-surface-2" role="img" aria-label={allocs.map((a) => `${projectOf(a.projectId).name} ${a.pct}%`).join(", ")}>
+            {allocs.map((a, i) => (
+              <span key={a.projectId} style={{ width: `${(a.pct / Math.max(100, total)) * 100}%`, background: COLORS[i % 6] }} />
+            ))}
+            {total > 100 && <span className="absolute inset-y-0 border-l-2 border-ink" style={{ left: `${(100 / total) * 100}%` }} title="100%" />}
+          </div>
+          <ul className="mt-3 space-y-2">
+            {allocs.map((a, i) => (
+              <li key={a.projectId} className="flex items-center gap-2 text-sm">
+                <span className="size-2.5 rounded-full" style={{ background: COLORS[i % 6] }} />
+                <Link href={pdHref(a.projectId)} className="text-ink hover:text-accent-ink">
+                  {projectOf(a.projectId).name}
+                </Link>
+                <span className="text-xs text-ink-2">{projectOf(a.projectId).client}</span>
+                <span className="tabular ml-auto font-medium text-ink">{a.pct}%</span>
+              </li>
+            ))}
+            {allocs.length === 0 && <li className="text-sm text-ink-2">Not allocated to a project.</li>}
+          </ul>
+          {leave.length > 0 && (
+            <p className="mt-3 rounded-lg bg-warn/15 px-3 py-2 text-xs text-warn-ink">
+              Leave: {leave.map((l) => `${fmtDate(l.from)} – ${fmtDate(l.to)}`).join(", ")}
+            </p>
+          )}
+        </Panel>
+        <Panel title="Skills" subtitle="Proficiency 1 (learning) to 5 (expert)">
+          <ul className="space-y-2.5">
+            {skills.map(([s, lv]) => (
+              <li key={s}>
+                <div className="flex justify-between text-sm">
+                  <span className="text-ink">{s}</span>
+                  <span className="tabular text-xs text-ink-2">level {lv}</span>
+                </div>
+                <div className="mt-1 grid h-2 grid-cols-5 gap-[2px]">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span key={n} className="rounded-sm" style={{ background: n <= lv ? `var(--lv${lv})` : "var(--surface-2)" }} />
+                  ))}
+                </div>
+              </li>
+            ))}
+            {skills.length === 0 && <li className="text-sm text-ink-2">No skills recorded.</li>}
+          </ul>
+        </Panel>
+      </div>
+
+      {mentions.length > 0 && (
+        <Panel title="Issues involving this person">
+          <ul className="divide-y divide-[var(--line)]">
+            {mentions.map((i) => (
+              <li key={i.key} className="py-2.5">
+                <Link href={`/pd/${projectOf(i.projectId).pdId}/issues/${encodeURIComponent(i.key)}`} className="text-sm font-medium text-ink hover:text-accent-ink">
+                  {i.title}
+                </Link>
+                <span className="ml-2 text-xs text-ink-2">{projectOf(i.projectId).name}</span>
+                <p className="text-xs text-ink-2">{i.fix}</p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Panel title={`Assigned work (${issues.length})`} pad={false}>
+          <div className="max-h-96 overflow-y-auto">
+            <table className="tabular w-full text-left text-sm">
+              <tbody className="divide-y divide-[var(--line)]">
+                {issues.map((i) => (
+                  <tr key={i.id}>
+                    <td className="px-5 py-2">
+                      {i.jira ? (
+                        <a href={i.jira.url} target="_blank" rel="noreferrer" className="font-medium text-ink underline decoration-line underline-offset-2 hover:text-accent-ink">
+                          {i.id}
+                        </a>
+                      ) : (
+                        i.id
+                      )}
+                    </td>
+                    <td className="text-ink">{i.title}</td>
+                    <td className="pr-5 text-right text-xs text-ink-2">{i.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {issues.length === 0 && <p className="px-5 pb-5 text-sm text-ink-2">No issues assigned.</p>}
+          </div>
+        </Panel>
+        <Panel title={reports.length ? `Team (${reports.length} direct reports)` : "Pull requests"}>
+          {reports.length ? (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {reports.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/people/${r.id}`} className="flex items-center gap-2 rounded-lg border border-line p-2 text-sm hover:border-accent">
+                    <Avatar name={r.name} size={26} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-ink">{r.name}</span>
+                      <span className="block truncate text-[11px] text-ink-2">
+                        {r.role} · {allocationPct(r.id)}%
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="space-y-1.5 text-sm">
+              {[...authored.map((x) => ({ x, as: "author" })), ...reviewed.map((x) => ({ x, as: "reviewer" }))].map(({ x, as }) => (
+                <li key={x.id + as} className="flex items-center justify-between gap-2">
+                  {x.github ? (
+                    <a href={x.github.url} target="_blank" rel="noreferrer" className="text-ink hover:text-accent-ink">
+                      {x.title}
+                    </a>
+                  ) : (
+                    <span className="text-ink">{x.title}</span>
+                  )}
+                  <span className="text-xs text-ink-2">
+                    {as} · waited {x.reviewWaitDays}d
+                  </span>
+                </li>
+              ))}
+              {authored.length + reviewed.length === 0 && <li className="text-ink-2">No pull requests.</li>}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}

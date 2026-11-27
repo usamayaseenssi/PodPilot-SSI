@@ -1,0 +1,258 @@
+export type Rag = "Green" | "Amber" | "Red";
+
+export type Role =
+  | "PD"
+  | "PM"
+  | "QA Lead"
+  | "Tech Lead"
+  | "Principal Engineer"
+  | "Senior Engineer"
+  | "Software Engineer"
+  | "Associate Engineer"
+  | "Engineer"
+  | "QA"
+  | "Designer"
+  | "Account Manager";
+
+/** Roles that build or test software (used for capacity and staffing what-ifs). */
+export const DELIVERY_ROLES: Role[] = [
+  "Tech Lead", "Principal Engineer", "Senior Engineer", "Software Engineer", "Associate Engineer", "Engineer", "QA", "QA Lead",
+];
+
+export interface Person {
+  id: string;
+  name: string;
+  role: Role;
+  pdId?: string;
+  location: "Lahore" | "Munich" | "Dubai";
+  /** Skill tags; "qa" marks testers for the staffing what-if. */
+  skills: string[];
+  /** Proficiency 1 (learning) to 5 (expert) per skill, for the skills matrix. */
+  skillLevels?: Record<string, number>;
+  /** Seniority 1 (associate) to 5 (principal / director). */
+  level?: number;
+  managerId?: string;
+  email?: string;
+  /** What this person knows but never typed into any system (only an interview can surface it). */
+  privateContext?: string;
+}
+
+export interface Allocation {
+  personId: string;
+  projectId: string;
+  pct: number;
+}
+
+export interface Project {
+  id: string;
+  key: string;
+  name: string;
+  client: string;
+  industry: string;
+  pdId: string;
+  pmId: string;
+  /** Effort planned for the whole project, in hours (from the estimate). */
+  plannedHours: number;
+  /** Hours logged so far (timesheets). */
+  loggedHours: number;
+  /** Max points/week the dev team can deliver; caps QA what-if gains. */
+  devCapacityPtsPerWeek: number;
+  /** Extra points/week from approved staffing changes (session overlay; never in the seed). */
+  velocityBoost?: number;
+  /** Skills the project needs and the minimum proficiency (1-5) to cover each one. */
+  requiredSkills?: { skill: string; min: number }[];
+  /** Link to the real Jira project (set by scripts/seed-jira.ts). */
+  jira?: ExternalLink;
+  /** Link to the real GitHub repository (set by scripts/seed-github.ts). */
+  github?: ExternalLink;
+}
+
+/** A pointer to the same record in a real external system. */
+export interface ExternalLink {
+  key: string;
+  url: string;
+}
+
+export interface Milestone {
+  id: string;
+  projectId: string;
+  name: string;
+  startDate: string;
+  dueDate: string;
+  /** The Jira epic that holds this milestone's work. */
+  jira?: ExternalLink;
+}
+
+export type IssueStatus = "To Do" | "In Progress" | "Blocked" | "Done";
+
+export interface Issue {
+  id: string;
+  projectId: string;
+  milestoneId: string;
+  title: string;
+  type: "Story" | "Bug" | "Dependency";
+  priority: "Low" | "Medium" | "High" | "Critical";
+  points: number;
+  status: IssueStatus;
+  assigneeId: string;
+  dueDate?: string;
+  resolvedAt?: string;
+  /** When work started (In Progress items); long-running items are candidates for a Chaser interview. */
+  startedAt?: string;
+  /** The real Jira issue. Dates and history stay authoritative in MongoDB (Jira cannot backdate). */
+  jira?: ExternalLink;
+}
+
+export interface PullRequest {
+  id: string;
+  projectId: string;
+  title: string;
+  authorId: string;
+  reviewerId: string;
+  reviewWaitDays: number;
+  /** The real pull request on GitHub. */
+  github?: ExternalLink;
+}
+
+export interface WorkflowRun {
+  id: string;
+  projectId: string;
+  conclusion: "success" | "failure";
+  finishedAt: string;
+}
+
+export interface MeetingNote {
+  id: string;
+  projectId: string;
+  date: string;
+  title: string;
+  text: string;
+}
+
+export interface ClientEmail {
+  id: string;
+  projectId: string;
+  date: string;
+  from: string;
+  subject: string;
+  body: string;
+}
+
+export interface StatusReport {
+  id: string;
+  projectId: string;
+  weekOf: string;
+  reportedStatus: Rag;
+  summary: string;
+}
+
+/** Planned leave (HR). */
+export interface LeaveRecord {
+  id: string;
+  personId: string;
+  from: string;
+  to: string;
+  /** In the HR system, or only known to the person (found by an interview). */
+  recorded: boolean;
+}
+
+/** One agent-to-person interview (Chaser asks, Persona answers as the fictional employee). */
+export interface Conversation {
+  id: string;
+  personId: string;
+  projectId: string;
+  about: string;
+  turns: { from: "Chaser" | "Persona"; text: string }[];
+  /** What the interview revealed, if anything. */
+  revealed?: string;
+}
+
+export interface Company {
+  name: string;
+  today: string;
+  leave?: LeaveRecord[];
+  /** Interviews made during the current run (run-scoped, never stored in the base data). */
+  conversations?: Conversation[];
+  people: Person[];
+  allocations: Allocation[];
+  projects: Project[];
+  milestones: Milestone[];
+  issues: Issue[];
+  pullRequests: PullRequest[];
+  workflowRuns: WorkflowRun[];
+  meetingNotes: MeetingNote[];
+  clientEmails: ClientEmail[];
+  statusReports: StatusReport[];
+}
+
+/** Whose projects an agent run covers: a PD and their projects. */
+export interface Scope {
+  role: "PD";
+  id: string;
+}
+
+export type Severity = "low" | "medium" | "high" | "critical";
+
+export interface Finding {
+  id: string;
+  agent: string;
+  projectId: string;
+  claim: string;
+  severity: Severity;
+  /** Record ids from the source systems; the Critic checks each one exists. */
+  evidence: string[];
+  /** Optional number the Critic re-computes from source data. */
+  metric?: { name: MetricName; value: number; subjectId: string };
+}
+
+export type MetricName =
+  | "slipDays"
+  | "allocationPct"
+  | "effortGapPct"
+  | "topReviewerSharePct";
+
+export interface Risk {
+  id: string;
+  projectId: string;
+  headline: string;
+  severity: Severity;
+  /** Forecast days late on the active milestone (0 when on time); risks are ranked by it. */
+  slipDays: number;
+  findingIds: string[];
+}
+
+export interface Action {
+  id: string;
+  riskId: string;
+  projectId: string;
+  title: string;
+  ownerId: string;
+  /** Set when the action borrows someone from another PD: that PD must approve. */
+  approverPdId?: string;
+}
+
+export type AgentEventType =
+  | "plan"
+  | "start"
+  | "tool_call"
+  | "finding"
+  | "reject"
+  | "revise"
+  | "accept"
+  | "risk"
+  | "action"
+  | "brief"
+  | "done"
+  | "info"
+  | "model"
+  | "message"
+  | "fallback"
+  | "error";
+
+export interface AgentEvent {
+  t: number;
+  agent: string;
+  type: AgentEventType;
+  message: string;
+  data?: unknown;
+}

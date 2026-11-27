@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodPilot design directions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Archivo:wdth,wght@62..125,400..800&family=Source+Sans+3:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #e9ebef; color: #111; }
+  .intro { max-width: 1180px; margin: 0 auto; padding: 32px 20px 8px; }
+  .intro h1 { margin: 0 0 6px; font-size: 26px; }
+  .intro p { margin: 0; color: #444; max-width: 70ch; }
+  .label { max-width: 1180px; margin: 36px auto 10px; padding: 0 20px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .label b { font-size: 20px; } .label span { color: #555; }
+  .frame { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  .screen { border-radius: 14px; overflow: hidden; box-shadow: 0 1px 0 #0001, 0 20px 50px -20px #0004; }
+
+  /* ===== A. Flight deck ===== */
+  .A { --bg:#0e1a2b; --panel:#13233a; --line:#22385a; --ink:#e8eef7; --ink2:#8ea3c0; --amber:#ffb547; --cyan:#4fd1e8; --red:#ff6b5e; --green:#4ade80;
+       background: radial-gradient(1200px 500px at 80% -10%, #1b3354 0%, transparent 60%), var(--bg); color: var(--ink); font-family: "Barlow", sans-serif; padding: 22px; }
+  .A .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .A .brand { font-family:"Barlow Condensed"; font-weight:700; letter-spacing:.06em; font-size:20px; }
+  .A .brand i { color: var(--cyan); font-style: normal; }
+  .A .who { color: var(--ink2); font-size: 14px; }
+  .A h2 { font-family:"Barlow Condensed"; font-weight:600; font-size:38px; margin:18px 0 4px; line-height:1.05; }
+  .A .sub { color: var(--ink2); }
+  .A .grid { display:grid; grid-template-columns: 1.6fr 1fr; gap:16px; margin-top:18px; }
+  .A .board { background:#07111f; border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .A .board h3, .A .side h3 { font-family:"Barlow Condensed"; letter-spacing:.08em; font-size:15px; color: var(--ink2); margin:0 0 10px; font-weight:600; }
+  .A table { width:100%; border-collapse:collapse; font-family:"JetBrains Mono"; font-size:14px; }
+  .A td, .A th { padding:9px 8px; border-top:1px solid #142640; text-align:left; }
+  .A th { color:#5d7698; font-weight:500; font-size:11px; border-top:0; }
+  .A .flap { background:#0f1f36; color: var(--amber); padding:2px 6px; border-radius:3px; letter-spacing:.04em; }
+  .A .late { color: var(--red); } .A .ok { color: var(--green); }
+  .A .side { background: var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; display:grid; gap:12px; }
+  .A .gauge { display:grid; grid-template-columns: 90px 1fr 46px; align-items:center; gap:8px; font-size:14px; }
+  .A .track { height:8px; background:#0b1628; border-radius:4px; position:relative; }
+  .A .track span { position:absolute; inset:0 auto 0 0; border-radius:4px; background: var(--cyan); }
+  .A .track span.over { background: linear-gradient(90deg, var(--cyan) 70%, var(--red) 70%); }
+  .A .brief { margin-top:16px; background: var(--panel); border:1px solid var(--line); border-left:3px solid var(--amber); border-radius:10px; padding:14px 16px; }
+  .A .brief p { margin:0 0 6px; } .A .brief small { color: var(--ink2); }
+
+  /* ===== B. Flight strips ===== */
+  .B { --paper:#eef0ea; --ink:#1b2a3a; --ink2:#5b6a78; --rule:#cfd4c8; --sig:#e8590c; --blue:#1f5fbf; --green:#2f8a4c; --amber:#c98a00;
+       background: var(--paper); color: var(--ink); font-family: "Source Sans 3", sans-serif; padding: 26px; }
+  .B .top { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid var(--ink); padding-bottom:10px; gap:12px; flex-wrap:wrap; }
+  .B .brand { font-family:"Archivo"; font-stretch:125%; font-weight:800; font-size:22px; letter-spacing:-.01em; }
+  .B .who { color: var(--ink2); }
+  .B h2 { font-family:"Archivo"; font-stretch:75%; font-weight:800; font-size:56px; line-height:.95; margin:20px 0 6px; letter-spacing:-.01em; }
+  .B h2 em { font-style:normal; color: var(--sig); }
+  .B .sub { color: var(--ink2); font-size:17px; }
+  .B .bays { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px; margin-top:22px; }
+  .B .bay h3 { font-family:"Archivo"; font-stretch:100%; font-size:13px; letter-spacing:.06em; margin:0 0 8px; color: var(--ink2); font-weight:700; }
+  .B .strip { display:grid; grid-template-columns: 10px 1fr auto; background:#fff; border:1px solid var(--rule); margin-bottom:8px; min-height:66px; }
+  .B .strip .c { }
+  .B .strip .m { padding:8px 10px; }
+  .B .strip .m b { font-family:"Archivo"; font-stretch:90%; font-size:18px; }
+  .B .strip .m div { color: var(--ink2); font-size:14px; }
+  .B .strip .r { padding:8px 12px; border-left:1px dashed var(--rule); text-align:right; font-family:"Archivo"; font-stretch:80%; font-weight:700; font-size:24px; }
+  .B .strip .r small { display:block; font-family:"Source Sans 3"; font-weight:500; font-size:12px; color: var(--ink2); }
+  .B .note { margin-top:18px; display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .B .card { background:#fff; border:1px solid var(--rule); padding:14px 16px; }
+  .B .card h4 { margin:0 0 6px; font-family:"Archivo"; font-size:15px; }
+  .B .hand { font-family:"Archivo"; font-stretch:70%; color: var(--sig); font-weight:700; }
+
+  /* ===== C. Studio ===== */
+  .C { --bg:#f7f7fb; --ink:#14142b; --ink2:#5b5b7a; --indigo:#4f46e5; --coral:#ff6b5b; --mint:#14b8a6; --line:#e6e6f0;
+       background: radial-gradient(800px 380px at 0% 0%, #e9e7ff 0%, transparent 60%), radial-gradient(700px 360px at 100% 10%, #ffe9e5 0%, transparent 55%), var(--bg);
+       color: var(--ink); font-family:"Plus Jakarta Sans", sans-serif; padding: 26px; }
+  .C .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .C .brand { font-weight:800; font-size:20px; display:flex; align-items:center; gap:8px; }
+  .C .dot { width:26px; height:26px; border-radius:8px; background: conic-gradient(from 200deg, var(--indigo), var(--coral), var(--indigo)); }
+  .C .who { background:#fff; border:1px solid var(--line); padding:6px 12px; border-radius:999px; font-size:13px; color: var(--ink2); }
+  .C .hero { display:grid; grid-template-columns: 1.1fr 1fr; gap:20px; align-items:center; margin-top:18px; }
+  .C h2 { font-size:40px; line-height:1.08; font-weight:800; margin:0 0 10px; letter-spacing:-.02em; }
+  .C h2 span { background: linear-gradient(90deg, var(--indigo), var(--coral)); -webkit-background-clip:text; background-clip:text; color: transparent; }
+  .C .sub { color: var(--ink2); font-size:16px; }
+  .C .glass { background: rgba(255,255,255,.72); backdrop-filter: blur(10px); border:1px solid #fff; border-radius:18px; box-shadow: 0 10px 30px -12px #4f46e533; padding:16px; }
+  .C .row { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px; margin-top:20px; }
+  .C .proj b { font-size:17px; } .C .proj .meta { color: var(--ink2); font-size:13px; }
+  .C .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .C .red { background:#ffe4e1; color:#c2261b; } .C .green { background:#d9f7f1; color:#0f766e; } .C .amber { background:#fff1d6; color:#a15c00; }
+  .C .range { height:10px; border-radius:6px; background:#eceaf8; position:relative; margin:12px 0 6px; }
+  .C .range i { position:absolute; top:0; bottom:0; border-radius:6px; background: linear-gradient(90deg, #a5b4fc, var(--indigo)); }
+  .C .range s { position:absolute; top:-4px; bottom:-4px; width:2px; background: var(--ink); }
+  .C svg text { font-family:"Plus Jakarta Sans"; }
+
+  @media (max-width: 800px) {
+    .A .grid, .B .bays, .B .note, .C .hero, .C .row { grid-template-columns: 1fr; }
+    .B h2 { font-size:40px; } .C h2 { font-size:30px; } .A h2 { font-size:30px; }
+  }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>PodPilot: three design directions</h1>
+  <p>Same screen (Daniel's morning overview), same real demo content, three visual identities. Pick one; the whole app is then built in it, including the agent office.</p>
+</div>
+
+<!-- ================= A ================= -->
+<div class="label"><b>A. Flight deck</b><span>Night-shift operations console. Milestones on a departures board, team load as instrument gauges, agents as crew. Dark, focused, dramatic.</span></div>
+<div class="frame"><div class="screen A">
+  <div class="top"><div class="brand">POD<i>PILOT</i></div><div class="who">Daniel Becker · Project Director · demo date 23 Nov</div></div>
+  <h2>3 projects in flight. 1 landing late.</h2>
+  <div class="sub">This morning's crew briefing, 08:00 PKT · 14 findings checked by the Evidence Critic</div>
+  <div class="grid">
+    <div class="board">
+      <h3>MILESTONE ARRIVALS</h3>
+      <table>
+        <tr><th>PROJECT</th><th>MILESTONE</th><th>DUE</th><th>EXPECTED</th><th>STATUS</th></tr>
+        <tr><td>ATLAS</td><td>M3 Release</td><td>02 DEC</td><td><span class="flap">08–12 DEC</span></td><td class="late">DELAYED +6D</td></tr>
+        <tr><td>NOVA</td><td>M2 Records sync</td><td>05 DEC</td><td><span class="flap">10–15 DEC</span></td><td class="late">AT RISK</td></tr>
+        <tr><td>KITE</td><td>M2 Rules engine</td><td>12 DEC</td><td><span class="flap">09–11 DEC</span></td><td class="ok">ON TIME</td></tr>
+      </table>
+    </div>
+    <div class="side">
+      <h3>CREW LOAD</h3>
+      <div class="gauge"><span>Usman T.</span><div class="track"><span class="over" style="width:100%"></span></div><b>140%</b></div>
+      <div class="gauge"><span>Bilal A.</span><div class="track"><span class="over" style="width:100%"></span></div><b>120%</b></div>
+      <div class="gauge"><span>Imran H.</span><div class="track"><span style="width:100%"></span></div><b>100%</b></div>
+      <div class="gauge"><span>Sana J.</span><div class="track"><span style="width:40%"></span></div><b>40%</b></div>
+    </div>
+  </div>
+  <div class="brief"><p><b>Atlas lands 6 days late:</b> 2 critical bugs hold the release, and QA is double-booked.</p><small>Best fix: borrow Sana (60% free on Orion) → on time. Needs Omar's OK. [ATL-124, ATL-125, qa-bilal]</small></div>
+</div></div>
+
+<!-- ================= B ================= -->
+<div class="label"><b>B. Flight strips</b><span>Inspired by air-traffic controllers' paper strips: each project is a strip that moves between bays. Light paper, bold condensed type, one signal orange. Editorial and distinctive.</span></div>
+<div class="frame"><div class="screen B">
+  <div class="top"><div class="brand">PodPilot</div><div class="who">Daniel Becker · PD · 23 Nov</div></div>
+  <h2>Atlas is landing <em>6 days late.</em><br>Here is the fix.</h2>
+  <div class="sub">Borrow Sana from Orion (60% free): forecast moves from 8–12 Dec to 30 Nov–2 Dec. Omar has to approve.</div>
+  <div class="bays">
+    <div class="bay"><h3>NEEDS YOU</h3>
+      <div class="strip"><div class="c" style="background:var(--sig)"></div><div class="m"><b>Atlas · M3 Release</b><div>2 critical bugs · QA at 120%</div></div><div class="r">+6d<small>8–12 Dec</small></div></div>
+      <div class="strip"><div class="c" style="background:var(--sig)"></div><div class="m"><b>Nova · M2 Records</b><div>Reported Green · data says Red</div></div><div class="r">+5d<small>10–15 Dec</small></div></div>
+    </div>
+    <div class="bay"><h3>WATCH</h3>
+      <div class="strip"><div class="c" style="background:var(--amber)"></div><div class="m"><b>Usman Tariq</b><div>140% across 3 projects</div></div><div class="r">140<small>% load</small></div></div>
+    </div>
+    <div class="bay"><h3>CLEAR</h3>
+      <div class="strip"><div class="c" style="background:var(--green)"></div><div class="m"><b>Kite · M2 Rules</b><div>on track</div></div><div class="r">−1d<small>9–11 Dec</small></div></div>
+    </div>
+  </div>
+  <div class="note">
+    <div class="card"><h4>How the agents got here</h4><div>6 analysts · 3 interviews · 2 claims sent back by the Critic · <span class="hand">14 checked findings</span></div></div>
+    <div class="card"><h4>Heard in interviews</h4><div>"Kestrel still hasn't given me VPN access to their sandbox." Usman, Phoenix</div></div>
+  </div>
+</div></div>
+
+<!-- ================= C ================= -->
+<div class="label"><b>C. Studio</b><span>Bright modern product with depth: soft colour light, glass panels, gradient accents, an illustrated isometric office of agents on the overview. Friendly and polished, closest to the image you shared.</span></div>
+<div class="frame"><div class="screen C">
+  <div class="top"><div class="brand"><span class="dot"></span>PodPilot</div><div class="who">Daniel Becker · Project Director</div></div>
+  <div class="hero">
+    <div>
+      <h2>Good morning, Daniel.<br><span>One project needs you.</span></h2>
+      <div class="sub">Your agent team finished at 08:00: 14 findings, every one checked against Jira, GitHub and the team plan.</div>
+    </div>
+    <div class="glass">
+      <svg viewBox="0 0 420 190" width="100%" aria-label="Agent office illustration">
+        <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#c7d2fe"/><stop offset="1" stop-color="#a5b4fc"/></linearGradient></defs>
+        <polygon points="210,10 410,105 210,185 10,105" fill="#eef0ff"/>
+        <g>
+          <polygon points="90,95 130,77 170,95 130,113" fill="url(#g1)"/><rect x="118" y="70" width="24" height="16" rx="2" fill="#4f46e5"/><circle cx="130" cy="98" r="7" fill="#ff6b5b"/>
+          <polygon points="190,62 230,44 270,62 230,80" fill="url(#g1)"/><rect x="218" y="37" width="24" height="16" rx="2" fill="#14b8a6"/><circle cx="230" cy="65" r="7" fill="#f59e0b"/>
+          <polygon points="250,110 290,92 330,110 290,128" fill="url(#g1)"/><rect x="278" y="85" width="24" height="16" rx="2" fill="#4f46e5"/><circle cx="290" cy="113" r="7" fill="#6366f1"/>
+          <polygon points="150,135 190,117 230,135 190,153" fill="url(#g1)"/><rect x="178" y="110" width="24" height="16" rx="2" fill="#ff6b5b"/><circle cx="190" cy="138" r="7" fill="#14b8a6"/>
+          <rect x="140" y="40" width="64" height="20" rx="10" fill="#fff" stroke="#e6e6f0"/><text x="148" y="54" font-size="10" fill="#5b5b7a">Reading Jira…</text>
+          <path d="M150 105 Q200 80 240 70" stroke="#ff6b5b" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
+        </g>
+      </svg>
+      <div style="font-size:13px;color:#5b5b7a">Agent office · Delivery Analyst handing a finding to the Critic</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="glass proj"><span class="pill red">Off track</span><div style="margin-top:8px"><b>Atlas</b> <span class="meta">· M3 Release</span></div><div class="range"><i style="left:55%;right:12%"></i><s style="left:40%"></s></div><div class="meta">Due 2 Dec · lands 8–12 Dec · fix ready</div></div>
+    <div class="glass proj"><span class="pill amber">At risk</span><div style="margin-top:8px"><b>Nova</b> <span class="meta">· M2 Records</span></div><div class="range"><i style="left:50%;right:8%"></i><s style="left:38%"></s></div><div class="meta">Reported Green · data says Red</div></div>
+    <div class="glass proj"><span class="pill green">On track</span><div style="margin-top:8px"><b>Kite</b> <span class="meta">· M2 Rules</span></div><div class="range"><i style="left:30%;right:40%"></i><s style="left:62%"></s></div><div class="meta">Due 12 Dec · lands 9–11 Dec</div></div>
+  </div>
+</div></div>
+
+<div class="intro" style="padding-bottom:48px"><p style="margin-top:28px">All three keep the same content, light and dark themes where it fits, accessible contrast, and the same agent office concept drawn in that direction's style.</p></div>
+</body>
+</html>
