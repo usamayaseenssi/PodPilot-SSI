@@ -11,6 +11,8 @@ import type {
   Person,
   Project,
   PullRequest,
+  SkillRow,
+  Timesheet,
 } from "../types";
 
 export const DEMO_TODAY = "2026-11-23";
@@ -21,7 +23,14 @@ export function dayOffset(days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-// ---------- People (48) ----------
+/** Deterministic pseudo-random number in [0, 1) from a string (same data on every run). */
+export function hash01(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 10_000) / 10_000;
+}
+
+// ---------- People (52) ----------
 
 const named: Person[] = [
   { id: "pd-daniel", name: "Daniel Becker", role: "PD", location: "Munich", skills: ["delivery"] },
@@ -77,7 +86,7 @@ export const LEVEL: Partial<Record<Person["role"], number>> = {
 
 // Each project's domain skill, so the skills matrix can show who could help where.
 const domainSkill: Record<string, string> = {
-  atlas: "payments", nova: "hl7-fhir", kite: "internal-tools", phoenix: "e-commerce", vega: "iot", lyra: "optimization", orion: "data-pipelines",
+  atlas: "customer-portal", nova: "hl7-fhir", kite: "internal-tools", phoenix: "e-commerce", vega: "iot", lyra: "optimization", orion: "data-pipelines",
 };
 
 const generated: Person[] = [];
@@ -143,13 +152,16 @@ export const allocations: Allocation[] = [...namedAllocations, ...generatedAlloc
 
 const stackSkills = ["react", "typescript", "node", "java", "python", "sql", "aws", "kubernetes"];
 const fixedSkills: Record<string, Record<string, number>> = {
-  "eng-usman": { node: 4, iot: 4, payments: 3, sql: 3, aws: 3 },
+  "eng-usman": { node: 4, iot: 4, "customer-portal": 3, sql: 3, aws: 3 },
   "eng-hamza": { node: 5, typescript: 4, iot: 3, "code-review": 5 },
-  "eng-imran": { java: 5, node: 4, aws: 5, payments: 4, "hl7-fhir": 3, architecture: 5 },
-  "qa-bilal": { "qa-automation": 4, payments: 3, playwright: 4 },
+  "eng-imran": { java: 5, node: 4, aws: 5, "customer-portal": 4, sso: 4, "hl7-fhir": 3, architecture: 5 },
+  "qa-bilal": { "qa-automation": 4, "customer-portal": 3, playwright: 4 },
   "qa-mariam": { "qa-automation": 3, "hl7-fhir": 2, "e-commerce": 3 },
-  "qa-sana": { "qa-automation": 5, playwright: 5, payments: 2, "data-pipelines": 3 },
+  "qa-sana": { "qa-automation": 5, playwright: 5, "customer-portal": 2, "data-pipelines": 3 },
 };
+
+// Part-time staff (FTE below 1.0) for the capacity model.
+const PART_TIME: Record<string, number> = { "qa-mariam": 0.8, "am-noah": 0.6, "p-05": 0.8, "p-11": 0.8 };
 
 function enrichPeople() {
   const homeProject = (id: string) => allocations.find((a) => a.personId === id)?.projectId;
@@ -171,6 +183,26 @@ function enrichPeople() {
         [domainSkill[home]]: Math.max(1, Math.min(5, lvl - 1 + (i % 2))),
       };
     }
+    // SSI Decisions portal-style employee record (fictional).
+    p.employeeId = `AUR-${1001 + i}`;
+    p.designation = p.role;
+    p.department =
+      p.role === "PD" || p.role === "PM" ? "Delivery" : p.role === "QA" || p.role === "QA Lead" ? "Quality" : p.role === "Designer" ? "Design" : p.role === "Account Manager" ? "Accounts" : "Engineering";
+    p.fte = PART_TIME[p.id] ?? 1;
+    p.joinDate = dayOffset(-Math.round(200 + hash01(`${p.id}join`) * 2400));
+    // Skill rows: rating out of 10 (from the 1-5 level), last used, updated on, years of experience.
+    const homeSkill = home ? domainSkill[home] : undefined;
+    p.skillRows = Object.entries(p.skillLevels ?? {}).map(([skill, lvl]): SkillRow => {
+      const r = hash01(`${p.id}:${skill}`);
+      const current = skill === homeSkill || (fixedSkills[p.id] && lvl >= 4);
+      return {
+        skill,
+        rating: Math.max(1, Math.min(10, lvl * 2 - (r < 0.5 ? 1 : 0))),
+        lastUsed: dayOffset(-Math.round(current ? 2 + r * 25 : 40 + r * 420)),
+        updatedOn: dayOffset(-Math.round(10 + r * 150)),
+        years: Math.round((0.3 + lvl * 0.7 + r * 1.5) * 10) / 10,
+      };
+    });
     // Reporting lines: engineers and QA report to their project's tech lead; leads, PMs and QA leads to the PD.
     if (["PM", "Tech Lead", "Principal Engineer", "QA Lead", "Account Manager"].includes(p.role)) p.managerId = p.pdId ?? "pd-daniel";
     else if (home) p.managerId = leadOf(home) ?? projectPd[home];
@@ -181,11 +213,11 @@ enrichPeople();
 // What people know but never typed anywhere. Only an interview (Chaser ⇄ Persona) surfaces it.
 const privateContext: Record<string, string> = {
   "eng-usman":
-    "I'm blocked on the payment gateway tests for Phoenix: Kestrel still hasn't given me VPN access to their sandbox, I asked a week ago. I haven't escalated because I'm split across three projects and keep getting pulled into Vega.",
+    "I'm blocked on the store sandbox integration tests for Phoenix: Kestrel still hasn't given me VPN access to their sandbox, I asked a week ago. I haven't escalated because I'm split across three projects and keep getting pulled into Vega.",
   "eng-imran":
-    "The Kite approval rules engine is stuck because I keep getting pulled into Atlas payment incidents. Also, I'm taking two weeks of leave from 14 Dec; it's not in the HR system yet.",
+    "The Kite approval rules engine is stuck because I keep getting pulled into Atlas production incidents. Also, I'm taking two weeks of leave from 14 Dec; it's not in the HR system yet.",
   "eng-hamza": "I'm the only one with merge rights on Vega, so reviews queue behind me. I'm also out 1 to 5 December.",
-  "qa-bilal": "Honestly the Atlas regression suite needs about two more weeks. The estimate in Jira was made before the 3-D Secure bug showed up.",
+  "qa-bilal": "Honestly the Atlas regression suite needs about two more weeks. The estimate in Jira was made before the single sign-on callback bug showed up.",
   "p-07": "Medora's identity team lead is on holiday until 2 December, so the SAML metadata won't arrive before then.",
 };
 for (const p of people) if (privateContext[p.id]) p.privateContext = privateContext[p.id];
@@ -201,7 +233,7 @@ export const leave: LeaveRecord[] = [
 // ---------- Projects ----------
 
 export const projects: Project[] = [
-  { id: "atlas", key: "ATL", name: "Atlas", client: "Bluehaven Bank", industry: "Financial services", pdId: "pd-daniel", pmId: "pm-fatima", plannedHours: 12_000, loggedHours: 6_600, devCapacityPtsPerWeek: 22 },
+  { id: "atlas", key: "ATL", name: "Atlas", client: "Bluehaven Telecom", industry: "Telecommunications", pdId: "pd-daniel", pmId: "pm-fatima", plannedHours: 12_000, loggedHours: 6_600, devCapacityPtsPerWeek: 22 },
   { id: "nova", key: "NOV", name: "Nova", client: "Medora Health", industry: "Healthcare", pdId: "pd-daniel", pmId: "pm-fatima", plannedHours: 4_500, loggedHours: 2_700, devCapacityPtsPerWeek: 14 },
   { id: "kite", key: "KIT", name: "Kite", client: "Aurora (internal)", industry: "Internal tools", pdId: "pd-daniel", pmId: "pm-fatima", plannedHours: 1_500, loggedHours: 660, devCapacityPtsPerWeek: 10 },
   { id: "phoenix", key: "PHX", name: "Phoenix", client: "Kestrel Retail", industry: "Retail", pdId: "pd-ayesha", pmId: "pm-lukas", plannedHours: 6_000, loggedHours: 3_300, devCapacityPtsPerWeek: 18 },
@@ -210,12 +242,12 @@ export const projects: Project[] = [
   { id: "orion", key: "ORN", name: "Orion", client: "Solara Grid", industry: "Energy", pdId: "pd-omar", pmId: "pm-ahmed", plannedHours: 5_000, loggedHours: 3_750, devCapacityPtsPerWeek: 16 },
 ];
 
-// What each project needs. Phoenix needs payments experience its own team lacks (a planted gap).
+// What each project needs. Phoenix needs SSO experience its own team lacks (a planted gap; it promised SSO).
 const requiredSkills: Record<string, { skill: string; min: number }[]> = {
-  atlas: [{ skill: "payments", min: 3 }, { skill: "java", min: 3 }, { skill: "aws", min: 3 }, { skill: "qa-automation", min: 3 }],
+  atlas: [{ skill: "customer-portal", min: 3 }, { skill: "java", min: 3 }, { skill: "aws", min: 3 }, { skill: "qa-automation", min: 3 }],
   nova: [{ skill: "hl7-fhir", min: 3 }, { skill: "node", min: 3 }, { skill: "react", min: 3 }, { skill: "qa-automation", min: 2 }],
   kite: [{ skill: "internal-tools", min: 2 }, { skill: "typescript", min: 3 }],
-  phoenix: [{ skill: "e-commerce", min: 3 }, { skill: "payments", min: 3 }, { skill: "react", min: 3 }, { skill: "node", min: 3 }],
+  phoenix: [{ skill: "e-commerce", min: 3 }, { skill: "sso", min: 3 }, { skill: "react", min: 3 }, { skill: "node", min: 3 }],
   vega: [{ skill: "iot", min: 3 }, { skill: "node", min: 3 }, { skill: "code-review", min: 4 }, { skill: "sql", min: 2 }],
   lyra: [{ skill: "optimization", min: 3 }, { skill: "python", min: 3 }, { skill: "sql", min: 3 }],
   orion: [{ skill: "data-pipelines", min: 3 }, { skill: "python", min: 3 }, { skill: "aws", min: 2 }],
@@ -238,8 +270,8 @@ interface MilestonePlan {
 
 const milestonePlans: MilestonePlan[] = [
   { id: "atlas-m1", projectId: "atlas", name: "M1 Discovery & design", start: -120, due: -80, total: 20, done: 20, recent: 0 },
-  { id: "atlas-m2", projectId: "atlas", name: "M2 Core banking APIs", start: -80, due: -21, total: 30, done: 30, recent: 9 },
-  { id: "atlas-m3", projectId: "atlas", name: "M3 Payments release", start: -21, due: 9, total: 50, done: 24, recent: 16 },
+  { id: "atlas-m2", projectId: "atlas", name: "M2 Account APIs", start: -80, due: -21, total: 30, done: 30, recent: 9 },
+  { id: "atlas-m3", projectId: "atlas", name: "M3 Customer portal release", start: -21, due: 9, total: 50, done: 24, recent: 16 },
   { id: "nova-m1", projectId: "nova", name: "M1 Records migration", start: -70, due: -20, total: 25, done: 25, recent: 5 },
   { id: "nova-m2", projectId: "nova", name: "M2 Patient portal integration", start: -20, due: 5, total: 40, done: 18, recent: 16 },
   // Kite: internal timesheet tool, on track (a healthy project in Daniel's portfolio).
@@ -256,12 +288,15 @@ const milestonePlans: MilestonePlan[] = [
   { id: "orion-m2", projectId: "orion", name: "M2 Grid telemetry API", start: -13, due: 7, total: 40, done: 26, recent: 22 },
 ];
 
+// Baselines: due dates agreed at kickoff. Lyra's M2 was re-planned once (delivered a week after its baseline).
+const rebaselined: Record<string, number> = { "lyra-m2": -14 };
 export const milestones: Milestone[] = milestonePlans.map((m) => ({
   id: m.id,
   projectId: m.projectId,
   name: m.name,
   startDate: dayOffset(m.start),
   dueDate: dayOffset(m.due),
+  baselineDue: dayOffset(rebaselined[m.id] ?? m.due),
 }));
 
 const storyTitles = [
@@ -291,14 +326,14 @@ function teamOf(projectId: string): string[] {
 
 // Special open issues that carry planted scenarios; their points count toward each milestone's open work.
 const specialIssues: Omit<Issue, "id">[] = [
-  { projectId: "atlas", milestoneId: "atlas-m3", title: "Payment reversal posts twice under load", type: "Bug", priority: "Critical", points: 3, status: "In Progress", assigneeId: "p-01", startedAt: dayOffset(-3) },
-  { projectId: "atlas", milestoneId: "atlas-m3", title: "3-D Secure callback fails for corporate cards", type: "Bug", priority: "Critical", points: 3, status: "To Do", assigneeId: "p-02" },
+  { projectId: "atlas", milestoneId: "atlas-m3", title: "Account sync posts duplicate records under load", type: "Bug", priority: "Critical", points: 3, status: "In Progress", assigneeId: "p-01", startedAt: dayOffset(-3) },
+  { projectId: "atlas", milestoneId: "atlas-m3", title: "Single sign-on callback fails for business accounts", type: "Bug", priority: "Critical", points: 3, status: "To Do", assigneeId: "p-02" },
   { projectId: "nova", milestoneId: "nova-m2", title: "Medora: HL7 sandbox credentials", type: "Dependency", priority: "High", points: 2, status: "Blocked", assigneeId: "p-06", dueDate: dayOffset(-3) },
   { projectId: "nova", milestoneId: "nova-m2", title: "Medora: identity provider SAML metadata", type: "Dependency", priority: "High", points: 2, status: "Blocked", assigneeId: "p-07", dueDate: dayOffset(-5) },
   { projectId: "nova", milestoneId: "nova-m2", title: "Platform team: shared consent service v2", type: "Dependency", priority: "High", points: 3, status: "Blocked", assigneeId: "p-08", dueDate: dayOffset(-8) },
   { projectId: "phoenix", milestoneId: "phoenix-m2", title: "Order export to CSV", type: "Story", priority: "High", points: 5, status: "In Progress", assigneeId: "p-12", startedAt: dayOffset(-4) },
   // Stale work the Chaser interviews about (the blockers live only in people's heads).
-  { projectId: "phoenix", milestoneId: "phoenix-m2", title: "Payment gateway integration tests", type: "Story", priority: "High", points: 3, status: "In Progress", assigneeId: "eng-usman", startedAt: dayOffset(-8) },
+  { projectId: "phoenix", milestoneId: "phoenix-m2", title: "Store sandbox integration tests", type: "Story", priority: "High", points: 3, status: "In Progress", assigneeId: "eng-usman", startedAt: dayOffset(-8) },
   { projectId: "kite", milestoneId: "kite-m2", title: "Approval rules engine", type: "Story", priority: "High", points: 5, status: "In Progress", assigneeId: "eng-imran", startedAt: dayOffset(-9) },
 ];
 
@@ -349,6 +384,33 @@ function buildIssues(): Issue[] {
 
 export const issues: Issue[] = buildIssues();
 
+// Effort factor per project: actual hours ÷ estimate. Lyra overruns (its planted story).
+const EFFORT_FACTOR: Record<string, number> = { lyra: 1.45, atlas: 1.12, nova: 1.08, phoenix: 1.05, vega: 1.1, orion: 0.98, kite: 1.0 };
+
+/** History for the math: created dates, scope added after baseline, rework, estimated and actual hours. */
+function enrichIssues() {
+  for (const m of milestonePlans) {
+    const items = issues.filter((i) => i.milestoneId === m.id);
+    const open = items.filter((i) => i.status !== "Done");
+    // Roughly the last 15% of open items (and every bug) arrived after the baseline was agreed.
+    const late = new Set(open.slice(Math.max(0, open.length - Math.ceil(open.length * 0.15))).map((i) => i.id));
+    for (const i of items) {
+      const r = hash01(i.id);
+      const added = late.has(i.id) || i.type === "Bug";
+      i.addedAfterBaseline = added;
+      i.rework = i.type === "Bug";
+      const created = added ? m.start + Math.round((Math.min(-3, m.due) - m.start) * (0.45 + r * 0.4)) : m.start - Math.round(2 + r * 5);
+      i.createdAt = dayOffset(Math.min(created, i.resolvedAt ? Math.round((Date.parse(i.resolvedAt) - Date.parse(DEMO_TODAY)) / 86_400_000) - 1 : 0));
+      i.estimateHours = Math.round(i.points * (5 + r * 2) * 2) / 2;
+      if (i.status === "Done") {
+        const f = (EFFORT_FACTOR[m.projectId] ?? 1) * (0.8 + hash01(`${i.id}a`) * 0.45);
+        i.actualHours = Math.round(i.estimateHours * f * 2) / 2;
+      }
+    }
+  }
+}
+enrichIssues();
+
 // ---------- GitHub ----------
 
 const vegaWaits = [1.2, 2.0, 2.8, 3.1, 3.3, 3.5, 3.9, 4.4, 5.0, 6.1];
@@ -396,7 +458,7 @@ export const meetingNotes = [
   },
   {
     id: "MTG-atlas-08", projectId: "atlas", date: dayOffset(-4), title: "Atlas steering meeting",
-    text: "Bluehaven confirmed UAT window. Payments release will go out on 2 Dec. Bilal flagged that QA is stretched between Atlas and Vega.",
+    text: "Bluehaven confirmed UAT window. Customer portal release will go out on 2 Dec. Bilal flagged that QA is stretched between Atlas and Vega.",
   },
   {
     id: "MTG-vega-05", projectId: "vega", date: dayOffset(-3), title: "Vega stand-up summary",
@@ -406,12 +468,29 @@ export const meetingNotes = [
     id: "MTG-orion-03", projectId: "orion", date: dayOffset(-2), title: "Orion sprint review",
     text: "Telemetry API on track. Sana has spare QA time after the regression suite was automated.",
   },
+  // Client decisions and requests for the meeting → Jira workflow.
+  {
+    id: "MTG-phoenix-12", projectId: "phoenix", date: dayOffset(-1), title: "Kestrel product sync",
+    text: "Kestrel asked for a store locator page on Storefront v2 before 12 Dec. They also want the order export to include store codes. Agreed that SSO for store staff moves to January.",
+  },
+  {
+    id: "MTG-atlas-09", projectId: "atlas", date: dayOffset(-1), title: "Bluehaven usability review",
+    text: "Usability tests showed customers get lost on the account settings page; Bluehaven wants it reworked with fewer steps. Decision: keep the 2 Dec date for the customer portal release.",
+  },
+  {
+    id: "MTG-lyra-04", projectId: "lyra", date: dayOffset(-2), title: "Tidewater roadmap call",
+    text: "Tidewater wants the route optimizer to support delivery time windows. Agreed to plan it as a new feature after M3. They also asked to change the route summary to show distance per stop.",
+  },
+  {
+    id: "MTG-nova-06", projectId: "nova", date: dayOffset(-2), title: "Medora compliance check-in",
+    text: "Medora's compliance team rejected the consent wording; the consent screen needs to be redone with their new text. Medora will send the SAML metadata after 2 Dec.",
+  },
 ];
 
 export const clientEmails = [
   {
     id: "EML-atlas-21", projectId: "atlas", date: dayOffset(-2), from: "programme.office@bluehaven.example",
-    subject: "Payments release date", body: "Thanks for the update. We are counting on the payments release on 2 Dec as agreed.",
+    subject: "Portal release date", body: "Thanks for the update. We are counting on the customer portal release on 2 Dec as agreed.",
   },
   {
     id: "EML-nova-14", projectId: "nova", date: dayOffset(-1), from: "it.lead@medora.example",
@@ -420,7 +499,7 @@ export const clientEmails = [
 ];
 
 export const statusReports = [
-  { id: "SR-atlas-w47", projectId: "atlas", weekOf: dayOffset(-7), reportedStatus: "Amber" as const, summary: "Payments release tight but achievable." },
+  { id: "SR-atlas-w47", projectId: "atlas", weekOf: dayOffset(-7), reportedStatus: "Amber" as const, summary: "Portal release tight but achievable." },
   { id: "SR-nova-w47", projectId: "nova", weekOf: dayOffset(-7), reportedStatus: "Green" as const, summary: "Integration progressing well, no blockers." },
   { id: "SR-kite-w47", projectId: "kite", weekOf: dayOffset(-7), reportedStatus: "Green" as const, summary: "Approvals workflow on plan." },
   { id: "SR-phoenix-w47", projectId: "phoenix", weekOf: dayOffset(-7), reportedStatus: "Green" as const, summary: "Storefront v2 on plan." },
@@ -429,6 +508,24 @@ export const statusReports = [
   { id: "SR-orion-w47", projectId: "orion", weekOf: dayOffset(-7), reportedStatus: "Green" as const, summary: "Telemetry API on plan." },
 ];
 
+
+// ---------- Timesheets (12 weeks, hours per person per project) ----------
+function mondayOf(offset: number) {
+  const d = new Date(`${dayOffset(offset)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+export const timesheets: Timesheet[] = [];
+for (let w = 12; w >= 1; w--) {
+  const week = mondayOf(-7 * w);
+  for (const a of allocations) {
+    const p = people.find((x) => x.id === a.personId);
+    if (!p || p.role === "PD") continue;
+    const factor = (EFFORT_FACTOR[a.projectId] ?? 1) > 1.3 ? 1.12 : 1;
+    const hours = 40 * (p.fte ?? 1) * (a.pct / 100) * factor * (0.9 + hash01(`${a.personId}${a.projectId}${week}`) * 0.2);
+    timesheets.push({ id: `TS-${a.personId}-${a.projectId}-${week}`, personId: a.personId, projectId: a.projectId, week, hours: Math.round(hours * 2) / 2 });
+  }
+}
 
 /** The shared base company (loaded from MongoDB into this object by store.ts). */
 export const baseCompany: Company = {
@@ -445,6 +542,7 @@ export const baseCompany: Company = {
   clientEmails,
   statusReports,
   leave,
+  timesheets,
 };
 
 /**

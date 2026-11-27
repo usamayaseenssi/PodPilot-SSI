@@ -185,7 +185,7 @@ export const tools: Tool[] = [
     description: "Rank people across the company for one skill by level, then free capacity. Use to staff a gap or a late project.",
     inputSchema: {
       type: "object",
-      properties: { skill: { type: "string", description: "Skill name, e.g. payments, react, qa-automation" }, minLevel: { type: "number", description: "Minimum level 1-5" } },
+      properties: { skill: { type: "string", description: "Skill name, e.g. sso, react, qa-automation" }, minLevel: { type: "number", description: "Minimum level 1-5" } },
       required: ["skill"],
     },
     handler: (a) => bestFit(String(a.skill), { minLevel: Number(a.minLevel ?? 1), limit: 8 }),

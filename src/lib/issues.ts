@@ -11,7 +11,7 @@ export type IssueKind = "slip" | "status" | "commitment" | "effort" | "review" |
 export type IssueSeverity = "high" | "medium" | "low" | "opportunity";
 
 export interface ProjectIssue {
-  /** Stable id for links and decisions, e.g. "atlas.slip.m3-payments-release-lands-6-days-late". */
+  /** Stable id for links and decisions, e.g. "atlas.slip.m3-customer-portal-release-lands-6-days-late". */
   key: string;
   projectId: string;
   kind: IssueKind;

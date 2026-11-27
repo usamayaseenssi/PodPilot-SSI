@@ -9,7 +9,7 @@ import { baseCompany, builtInCompany } from "./seed";
 type ListKey = Exclude<keyof Company, "name" | "today" | "conversations">;
 export const COLLECTIONS: ListKey[] = [
   "people", "allocations", "projects", "milestones", "issues", "pullRequests",
-  "workflowRuns", "meetingNotes", "clientEmails", "statusReports", "leave",
+  "workflowRuns", "meetingNotes", "clientEmails", "statusReports", "leave", "timesheets",
 ];
 
 export type DataSource = { source: "mongodb" | "built-in"; loadedAt: string; note?: string };

@@ -35,6 +35,33 @@ export interface Person {
   email?: string;
   /** What this person knows but never typed into any system (only an interview can surface it). */
   privateContext?: string;
+  /** SSI Decisions portal-style employee fields (fictional). */
+  employeeId?: string;
+  designation?: string;
+  department?: "Delivery" | "Engineering" | "Quality" | "Design" | "Accounts";
+  /** Full-time equivalent, 0.5-1.0. */
+  fte?: number;
+  joinDate?: string;
+  /** Skill rows exactly as kept on the SSI portal: self-rating 1-10, dates and years of experience. */
+  skillRows?: SkillRow[];
+}
+
+export interface SkillRow {
+  skill: string;
+  /** Self-rating 1-10. */
+  rating: number;
+  updatedOn: string;
+  lastUsed: string;
+  years: number;
+}
+
+export interface Timesheet {
+  id: string;
+  personId: string;
+  projectId: string;
+  /** Monday of the week. */
+  week: string;
+  hours: number;
 }
 
 export interface Allocation {
@@ -79,6 +106,8 @@ export interface Milestone {
   name: string;
   startDate: string;
   dueDate: string;
+  /** The due date agreed at kickoff; drift is measured against it. */
+  baselineDue?: string;
   /** The Jira epic that holds this milestone's work. */
   jira?: ExternalLink;
 }
@@ -99,6 +128,15 @@ export interface Issue {
   resolvedAt?: string;
   /** When work started (In Progress items); long-running items are candidates for a Chaser interview. */
   startedAt?: string;
+  /** When the item was created (scope history). */
+  createdAt?: string;
+  /** Estimated and actual effort in hours (actual only once done). */
+  estimateHours?: number;
+  actualHours?: number;
+  /** Added after the milestone's baseline was agreed (scope change). */
+  addedAfterBaseline?: boolean;
+  /** Rework: fixing or redoing something already delivered. */
+  rework?: boolean;
   /** The real Jira issue. Dates and history stay authoritative in MongoDB (Jira cannot backdate). */
   jira?: ExternalLink;
 }
@@ -171,6 +209,8 @@ export interface Company {
   name: string;
   today: string;
   leave?: LeaveRecord[];
+  /** Weekly hours per person per project (timesheets). */
+  timesheets?: Timesheet[];
   /** Interviews made during the current run (run-scoped, never stored in the base data). */
   conversations?: Conversation[];
   people: Person[];

@@ -15,4 +15,4 @@ for (const p of process.argv.slice(2).length ? process.argv.slice(2) : ["atlas",
       .join(" | "),
   );
 }
-console.log("\nbest for payments:", bestFit("payments", { limit: 5 }).map((c) => `${c.name} L${c.level} free ${c.freePct}%`).join(", "));
+console.log("\nbest for sso:", bestFit("sso", { limit: 5 }).map((c) => `${c.name} L${c.level} free ${c.freePct}%`).join(", "));

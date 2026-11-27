@@ -23,7 +23,7 @@ export function rng(seed: number) {
 const TODAY = "2026-11-23";
 const day = (d: number) => new Date(Date.parse(`${TODAY}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
 const FEATURES = ["Invoice export", "Audit trail", "Offline mode", "Bulk import", "Push alerts", "Single sign-on", "Usage reports", "Data retention", "Dark theme", "Role editor"];
-const STORIES = ["Search filters", "Profile page", "Payment form", "Data mapping", "Error handling", "Unit tests", "Access control", "Report export", "Retry logic", "Caching layer"];
+const STORIES = ["Search filters", "Profile page", "Settings form", "Data mapping", "Error handling", "Unit tests", "Access control", "Report export", "Retry logic", "Caching layer"];
 
 export interface GeneratedCompany {
   company: Company;
