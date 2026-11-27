@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { RunResult } from "@/lib/agents/orchestrator";
 import type { AgentEvent } from "@/lib/types";
+import { AgentOffice } from "@/components/AgentOffice";
 
 const LANES: { name: string; color: string; group: string }[] = [
   { name: "Scenario Agent", color: "var(--serious)", group: "Curveball" },
@@ -94,7 +95,8 @@ export function WarRoom({ role, id }: { role: "PD"; id: string }) {
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<"graph" | "timeline">("graph");
+  const [view, setView] = useState<"office" | "graph" | "timeline">("office");
+  const [liveRun, setLiveRun] = useState(false);
   const [eventText, setEventText] = useState("");
   const [replayed, setReplayed] = useState<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -139,6 +141,7 @@ export function WarRoom({ role, id }: { role: "PD"; id: string }) {
     setError(null);
     setReplayed(null);
     setRunning(true);
+    setLiveRun(true);
     const collected: AgentEvent[] = [];
     const q = new URLSearchParams({ role, id });
     if (curveball?.preset) q.set("curveball", curveball.preset);
@@ -244,9 +247,9 @@ export function WarRoom({ role, id }: { role: "PD"; id: string }) {
       {events.length > 0 && (
         <>
           <div className="mt-4 flex items-center gap-1 text-xs">
-            {(["graph", "timeline"] as const).map((v) => (
+            {(["office", "graph", "timeline"] as const).map((v) => (
               <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`rounded-md px-2.5 py-1 ${view === v ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:text-ink"}`}>
-                {v === "graph" ? "Graph" : "Timeline"}
+                {v === "office" ? "Office" : v === "graph" ? "Graph" : "Timeline"}
               </button>
             ))}
             <span className="tabular ml-auto text-ink-2">
@@ -256,7 +259,11 @@ export function WarRoom({ role, id }: { role: "PD"; id: string }) {
             </span>
           </div>
 
-          {view === "graph" ? (
+          {view === "office" ? (
+            <div className="mt-2">
+              <AgentOffice events={events} live={liveRun} running={running} />
+            </div>
+          ) : view === "graph" ? (
             <div className="mt-2 overflow-x-auto">
               <div className="min-w-[560px]">
                 <GraphView status={(n) => laneState(n).status} />
