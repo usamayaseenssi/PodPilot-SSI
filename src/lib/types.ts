@@ -286,8 +286,20 @@ export type AgentEventType =
   | "info"
   | "model"
   | "message"
+  | "handoff"
   | "fallback"
   | "error";
+
+/** A typed agent-to-agent hand-off: what moves, why, with which evidence, and its state. */
+export interface HandoffCard {
+  from: string;
+  to: string;
+  intent: "investigate" | "verify" | "re-check" | "correlate" | "plan actions" | "write brief" | "deliver";
+  subject: string;
+  evidence: string[];
+  facts?: Record<string, string | number>;
+  state: "handed_off" | "in_review" | "sent_back" | "done";
+}
 
 export interface AgentEvent {
   t: number;

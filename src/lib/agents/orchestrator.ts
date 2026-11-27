@@ -10,7 +10,7 @@ import { withCompany, workingCopy } from "../data/context";
 import { complete, isLive, parseJson } from "../llm";
 import { tokensToday } from "../usage";
 import { allocationPct, idleCapacity, pdRollup, projectHealth, scopedProjects, whatIfAddPerson } from "../metrics";
-import type { Action, AgentEvent, Conversation, Finding, Risk, Scope, Severity } from "../types";
+import type { Action, AgentEvent, Conversation, Finding, HandoffCard, Risk, Scope, Severity } from "../types";
 import { analysts, reviseFinding, runAnalyst } from "./analysts";
 import { runChaser } from "./chaser";
 import { createContext, pace, type RunContext } from "./context";
@@ -214,12 +214,16 @@ export function buildAgentGraph(ctx: RunContext) {
   const C = "Evidence Critic";
   let seq = 0;
   const g = new StateGraph(AgentState);
+  /** Every hand-off between agents is a typed card, streamed and saved with the run. */
+  const handoff = (card: HandoffCard) =>
+    ctx.emit(card.from, "handoff", `${card.from} → ${card.to}: ${card.intent} · ${card.subject}`, { ...card, evidence: [...new Set(card.evidence)].slice(0, 8) });
 
   g.addNode("plan", async () => {
     const projects = scopedProjects(ctx.scope);
     ctx.emit(O, "plan", `Scope: ${ctx.scope.role} ${nameOf(ctx.scope.id)} → ${projects.length} projects (${projects.map((p) => p.name).join(", ")}). Dispatching ${analysts.length} analysts in parallel.`, {
       analysts: analysts.map((a) => ({ name: a.name, tools: a.tools })),
     });
+    handoff({ from: O, to: "Analyst team", intent: "investigate", subject: `${projects.length} projects for ${nameOf(ctx.scope.id)}`, evidence: projects.map((p) => p.id), facts: { analysts: analysts.length }, state: "handed_off" });
     return {};
   });
 
@@ -231,6 +235,7 @@ export function buildAgentGraph(ctx: RunContext) {
         const fs = out.map((d) => ({ ...d, id: `f${++seq}`, agent: a.name }) as Finding);
         for (const f of fs) ctx.emit(a.name, "finding", f.claim, f);
         ctx.emit(a.name, "done", `${fs.length} finding(s).`);
+        if (fs.length) handoff({ from: a.name, to: C, intent: "verify", subject: `${fs.length} finding${fs.length > 1 ? "s" : ""}`, evidence: fs.flatMap((f) => f.evidence), facts: { findings: fs.length }, state: "in_review" });
         return { drafts: fs };
       } catch (e) {
         ctx.emit(a.name, "error", (e as Error).message);
@@ -252,6 +257,7 @@ export function buildAgentGraph(ctx: RunContext) {
       if (v.ok) accepted.push(f);
       else {
         ctx.emit(C, "reject", `Round ${round}: rejected ${f.agent}'s claim "${f.claim}" because ${v.reason}`, { findingId: f.id });
+        if (round < 2) handoff({ from: C, to: f.agent, intent: "re-check", subject: f.claim.slice(0, 90), evidence: f.evidence, facts: { reason: v.reason ?? "" }, state: "sent_back" });
         failed.push({ f, reason: v.reason! });
       }
     }
@@ -262,6 +268,7 @@ export function buildAgentGraph(ctx: RunContext) {
       const total = s.accepted.length + accepted.length;
       const rejectedCount = s.rejected.length + dropped.length;
       ctx.emit(C, "accept", `${total} findings verified, ${rejectedCount} rejected.`);
+      handoff({ from: C, to: "Risk Correlator", intent: "correlate", subject: `${total} verified findings`, evidence: [...s.accepted, ...accepted].flatMap((f) => f.evidence), facts: { verified: total, rejected: rejectedCount }, state: "handed_off" });
     }
     return { round, accepted, rejected: dropped, sendBack, queue: [] };
   });
@@ -280,6 +287,7 @@ export function buildAgentGraph(ctx: RunContext) {
           return null;
         }
         ctx.emit(owner.name, "revise", `Corrected: ${draft.claim}`);
+        handoff({ from: owner.name, to: C, intent: "verify", subject: `corrected: ${draft.claim.slice(0, 80)}`, evidence: draft.evidence, state: "in_review" });
         rejected.push({ finding: f, reason, outcome: "corrected" });
         return { ...draft, id: `${f.id}r`, agent: f.agent } as Finding;
       }),
@@ -288,13 +296,22 @@ export function buildAgentGraph(ctx: RunContext) {
   });
 
   // Chaser ⇄ Persona: interview the owners of stale or blocked work; findings join the Critic queue.
-  g.addNode("chaser", async () => ({ drafts: await runChaser(ctx, () => `f${++seq}`) }));
+  g.addNode("chaser", async () => {
+    const drafts = await runChaser(ctx, () => `f${++seq}`);
+    if (drafts.length) handoff({ from: "Chaser Agent", to: C, intent: "verify", subject: `${drafts.length} finding${drafts.length > 1 ? "s" : ""} from interviews`, evidence: drafts.flatMap((f) => f.evidence), state: "in_review" });
+    return { drafts };
+  });
 
   g.addNode("correlate", async (s: S) => ({ risks: await correlate(ctx, s.accepted) }));
-  g.addNode("plan_actions", async (s: S) => ({ actions: await planActions(ctx, s.risks, s.accepted) }));
+  g.addNode("plan_actions", async (s: S) => {
+    handoff({ from: "Risk Correlator", to: "Action Planner", intent: "plan actions", subject: `${s.risks.length} risks, ranked by days late`, evidence: s.risks.map((r) => r.projectId), facts: { risks: s.risks.length }, state: "handed_off" });
+    return { actions: await planActions(ctx, s.risks, s.accepted) };
+  });
   g.addNode("write_brief", async (s: S) => {
+    handoff({ from: "Action Planner", to: "Brief Writer", intent: "write brief", subject: `${s.actions.length} actions checked with what-if`, evidence: s.actions.map((a) => a.projectId), facts: { actions: s.actions.length }, state: "handed_off" });
     const brief = await writeBrief(ctx, s.risks, s.actions, s.accepted);
     ctx.emit("Brief Writer", "brief", brief[0] ?? "", brief);
+    handoff({ from: "Brief Writer", to: nameOf(ctx.scope.id), intent: "deliver", subject: "Today's brief", evidence: [], facts: { lines: brief.length }, state: "done" });
     return { brief };
   });
 

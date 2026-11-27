@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { RunResult } from "@/lib/agents/orchestrator";
-import type { AgentEvent } from "@/lib/types";
+import type { AgentEvent, HandoffCard } from "@/lib/types";
 import { AgentOffice } from "@/components/AgentOffice";
 
 const LANES: { name: string; color: string; group: string }[] = [
@@ -188,6 +188,7 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
   };
   const rejections = events.filter((e) => e.type === "reject" || e.type === "revise");
   const messages = events.filter((e) => e.type === "message");
+  const handoffs = events.filter((e) => e.type === "handoff" && e.data).map((e) => ({ t: e.t, card: e.data as HandoffCard }));
   const fallbacks = events.filter((e) => e.type === "fallback").length;
   const shownLanes = LANES.filter((l) => l.name !== "Scenario Agent" || laneState(l.name).mine.length > 0);
 
@@ -308,6 +309,39 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
             </div>
           )}
         </>
+      )}
+
+      {handoffs.length > 0 && (
+        <div className="mt-4 rounded-lg border border-line p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-ink">Handoffs · {handoffs.length} typed cards between agents</span>
+            <span className="text-[11px] text-ink-2">Agents never pass free text: each handoff carries intent, evidence ids and state.</span>
+          </div>
+          <ol className="space-y-1.5">
+            {handoffs.map(({ t, card }, i) => (
+              <li key={i} className="grid grid-cols-[44px_1fr] items-start gap-2 text-xs sm:grid-cols-[44px_1fr_auto]">
+                <span className="tabular pt-0.5 text-muted">{(t / 1000).toFixed(1)}s</span>
+                <div className="min-w-0">
+                  <span className="font-medium text-ink">{card.from}</span>
+                  <span className="mx-1 text-ink-2">→</span>
+                  <span className="font-medium text-ink">{card.to}</span>
+                  <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-ink-2">{card.intent}</span>
+                  <div className="truncate text-ink-2" title={card.subject}>
+                    {card.subject}
+                    {card.evidence.length > 0 && <span className="text-muted"> · {card.evidence.slice(0, 4).join(", ")}{card.evidence.length > 4 ? "…" : ""}</span>}
+                  </div>
+                </div>
+                <span
+                  className={`hidden w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline ${
+                    card.state === "sent_back" ? "bg-crit/10 text-crit-ink" : card.state === "done" ? "bg-good/10 text-good-ink" : card.state === "in_review" ? "bg-warn/15 text-warn-ink" : "bg-accent-wash text-accent-ink"
+                  }`}
+                >
+                  {card.state.replace("_", " ")}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
 
       {messages.length > 0 && (
