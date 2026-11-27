@@ -22,26 +22,26 @@ const DESKS: Record<string, { at: Pt; label: string; color: string }> = {
   "Status Auditor": { at: { x: 9.6, y: 5.6 }, label: "Status", color: "var(--s6)" },
   "Chaser Agent": { at: { x: 11.8, y: 4.4 }, label: "Chaser", color: "var(--accent)" },
   "Persona Agent": { at: { x: 14.9, y: 7.4 }, label: "Persona", color: "var(--lv4)" },
-  "Evidence Critic": { at: { x: 7.6, y: 8.4 }, label: "Critic", color: "var(--crit)" },
-  "Risk Correlator": { at: { x: 10.4, y: 9.0 }, label: "Correlator", color: "var(--ink-2)" },
-  "Action Planner": { at: { x: 13.2, y: 10.1 }, label: "Planner", color: "var(--ink-2)" },
-  "Brief Writer": { at: { x: 14.8, y: 10.9 }, label: "Brief Writer", color: "var(--accent-ink)" },
+  "Evidence Critic": { at: { x: 11.4, y: 8.6 }, label: "Critic", color: "var(--crit)" },
+  "Risk Correlator": { at: { x: 9.4, y: 10.6 }, label: "Correlator", color: "var(--ink-2)" },
+  "Action Planner": { at: { x: 7.2, y: 10.8 }, label: "Planner", color: "var(--ink-2)" },
+  "Brief Writer": { at: { x: 5.0, y: 10.9 }, label: "Brief Writer", color: "var(--accent-ink)" },
 };
 const ANALYSTS = ["Delivery Analyst", "Engineering Analyst", "Capacity Analyst", "Commitments Analyst", "Effort Analyst", "Status Auditor"];
 
 const STATIONS: Record<string, { at: Pt; label: string; color: string }> = {
-  jira: { at: { x: 3.5, y: 0.8 }, label: "Jira", color: "#2684ff" },
-  github: { at: { x: 6.2, y: 0.8 }, label: "GitHub", color: "#6e5494" },
-  people: { at: { x: 8.9, y: 0.8 }, label: "People & HR", color: "#1baf7a" },
-  comms: { at: { x: 11.6, y: 0.8 }, label: "Client comms", color: "#eda100" },
-  effort: { at: { x: 14.3, y: 0.8 }, label: "Timesheets", color: "#e87ba4" },
-  metrics: { at: { x: 15.8, y: 3.2 }, label: "Metrics lab", color: "#2a78d6" },
+  jira: { at: { x: 2.7, y: 0.8 }, label: "Jira", color: "#2684ff" },
+  github: { at: { x: 5.35, y: 0.8 }, label: "GitHub", color: "#6e5494" },
+  people: { at: { x: 8.0, y: 0.8 }, label: "People & HR", color: "#1baf7a" },
+  comms: { at: { x: 10.65, y: 0.8 }, label: "Client comms", color: "#eda100" },
+  effort: { at: { x: 13.3, y: 0.8 }, label: "Timesheets", color: "#e87ba4" },
+  metrics: { at: { x: 15.95, y: 0.8 }, label: "Metrics lab", color: "#2a78d6" },
 };
 const PD_SEAT: Pt = { x: 1.8, y: 10.3 };
-const PD_DOOR: Pt = { x: 3.7, y: 9.7 };
+const PD_DOOR: Pt = { x: 2.1, y: 8.1 };
 const AISLE: Pt = { x: 7.4, y: 4.5 };
 const INTERVIEW_SEAT: Pt = { x: 13.5, y: 6.4 };
-const SCREEN: Pt = { x: 0.9, y: 8.2 };
+const SCREEN: Pt = { x: 0.6, y: 10.6 };
 
 const S = 23;
 const iso = (p: Pt) => ({ X: (p.x - p.y) * S + 300, Y: (p.x + p.y) * (S * 0.56) + 70 });
@@ -395,7 +395,7 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
   const scr = iso(SCREEN);
   const pd = iso({ x: PD_SEAT.x, y: PD_SEAT.y });
   const pdLabel = iso({ x: 2.0, y: 12.2 });
-  const roomLabel = iso({ x: 16.2, y: 5.3 });
+  const roomLabel = iso({ x: 16.1, y: 8.6 });
 
   return (
     <div>
@@ -450,8 +450,20 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
           <text x={pdLabel.X} y={pdLabel.Y + 16} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--accent-ink)">
             {pdFirst}&apos;s office (PD)
           </text>
+          <polygon points={zone(1.2, 4.3, 3.7, 7.0)} fill="var(--surface-2)" opacity={0.5} />
+          <text x={iso({ x: 1.2, y: 4.1 }).X - 6} y={iso({ x: 1.2, y: 4.1 }).Y} textAnchor="end" fontSize={10} fontWeight={600} fill="var(--ink-2)">
+            Orchestration
+          </text>
+          <polygon points={zone(4.2, 2.5, 10.6, 6.5)} fill="var(--surface-2)" opacity={0.5} />
+          <text x={iso({ x: 4.2, y: 2.2 }).X - 6} y={iso({ x: 4.2, y: 2.2 }).Y} textAnchor="end" fontSize={10} fontWeight={600} fill="var(--ink-2)">
+            Analyst room
+          </text>
+          <polygon points={zone(4.2, 9.8, 12.4, 11.8)} fill="var(--surface-2)" opacity={0.5} />
+          <text x={iso({ x: 12.4, y: 11.9 }).X} y={iso({ x: 12.4, y: 11.9 }).Y + 4} fontSize={10} fontWeight={600} fill="var(--ink-2)">
+            Review line
+          </text>
           <polygon points={zone(12.6, 5.2, 16.1, 8.6)} fill="var(--accent-wash)" opacity={0.45} stroke="var(--accent)" strokeDasharray="4 3" />
-          <text x={roomLabel.X + 4} y={roomLabel.Y} fontSize={10} fontWeight={600} fill="var(--accent-ink)">
+          <text x={roomLabel.X} y={roomLabel.Y + 18} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--accent-ink)">
             Interview room
           </text>
           {Object.entries(STATIONS).map(([k, st]) => (
