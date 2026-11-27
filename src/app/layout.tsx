@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from "next/font/google";
 import { Sidebar, type ShellData } from "@/components/shell/Sidebar";
 import { Tour } from "@/components/Tour";
 import { company } from "@/lib/data/seed";
@@ -17,8 +17,9 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-// Plus Jakarta Sans: friendly geometric product face for the Studio direction (headings at 800, body at 400-500).
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-jakarta", display: "swap" });
+// IBM Plex: an engineering-heritage UI family; the condensed width carries dense tables and chart labels.
+const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex", display: "swap" });
+const plexCondensed = IBM_Plex_Sans_Condensed({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-condensed", display: "swap" });
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { data } = await ensureView();
@@ -41,7 +42,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     lastSync: (await lastSync())?.at ?? null,
   };
   return (
-    <html lang="en" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="en" className={`${plex.variable} ${plexCondensed.variable}`} suppressHydrationWarning>
       <head>
         {/* Apply the saved theme before first paint (no flash). */}
         <script
