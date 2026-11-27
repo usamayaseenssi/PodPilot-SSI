@@ -6,6 +6,9 @@ import { fmtDate } from "@/components/ui";
 import { company } from "@/lib/data/seed";
 import { portfolioIssues } from "@/lib/issues";
 import { allocationPct } from "@/lib/metrics";
+import { Gauge } from "@/components/charts/Gauge";
+import { personCapacity, skillWeight } from "@/lib/math/capacity";
+import { daysBetween } from "@/lib/dates";
 
 const COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"];
 
@@ -26,7 +29,13 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
   const reviewed = company.pullRequests.filter((x) => x.reviewerId === p.id);
   const leave = (company.leave ?? []).filter((l) => l.personId === p.id && l.recorded);
   const mentions = portfolioIssues(company.projects.map((x) => x.id)).filter((i) => i.evidence.includes(p.id) || i.title.includes(p.name));
-  const skills = Object.entries(p.skillLevels ?? {}).sort((a, b) => b[1] - a[1]);
+  const skillRows = [...(p.skillRows ?? [])].map((r) => ({ ...r, weight: skillWeight(r) })).sort((a, b) => b.weight - a.weight);
+  const cap = personCapacity(p.id);
+  const realPct = Math.round(cap.perProject.reduce((s, x) => s + x.effective, 0) * 100);
+  const ago = (d: string) => {
+    const days = daysBetween(d, company.today);
+    return days <= 31 ? "this month" : days < 365 ? `${Math.round(days / 30)} months ago` : `${Math.round(days / 365)} years ago`;
+  };
   const pdHref = (projectId: string) => `/pd/${projectOf(projectId).pdId}/projects/${projectId}`;
 
   return (
@@ -52,12 +61,29 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
               </>
             )}
             {p.email ? ` · ${p.email}` : ""}
+            {p.employeeId && (
+              <span className="mt-1 block text-xs">
+                {p.employeeId} · {p.department} · FTE {p.fte ?? 1} · joined {p.joinDate ? new Date(`${p.joinDate}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) : "n/a"}
+              </span>
+            )}
           </span>
         }
       />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <KpiCard label="Allocated" value={`${total}%`} tone={total > 100 ? "bad" : total < 80 ? "warn" : "good"} chip={total > 100 ? "over-booked" : total < 80 ? `${100 - total}% free` : "full"} />
+        <KpiCard
+          label="Booked"
+          value={`${total}%`}
+          tone={total > 100 ? "bad" : total < 80 ? "warn" : "good"}
+          chip={total > 100 ? "over-booked" : total < 80 ? `${100 - total}% free` : "full"}
+          visual={
+            <div className="flex items-center gap-3">
+              <Gauge value={total} max={150} size={78} label="booked" />
+              <Gauge value={realPct} max={100} size={78} label="real work" warn={200} danger={200} />
+            </div>
+          }
+          foot={cap.projects > 1 ? `${cap.projects} projects: ${Math.round(cap.focus * 100)}% focus, so ${realPct}% of a person turns into work` : `FTE ${cap.fte}`}
+        />
         <KpiCard label="Open issues" value={open.length} foot={`${issues.length - open.length} done`} />
         <KpiCard label="Pull requests" value={authored.length} foot={`${reviewed.length} reviewed`} />
         <KpiCard label="Flagged in issues" value={mentions.length} tone={mentions.length ? "warn" : "good"} />
@@ -90,22 +116,31 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
             </p>
           )}
         </Panel>
-        <Panel title="Skills" subtitle="Proficiency 1 (learning) to 5 (expert)">
+        <Panel title="Skills (SSI portal)" subtitle="Self-rating out of 10, last used, years. Weight = rating × recency × experience.">
           <ul className="space-y-2.5">
-            {skills.map(([s, lv]) => (
-              <li key={s}>
-                <div className="flex justify-between text-sm">
-                  <span className="text-ink">{s}</span>
-                  <span className="tabular text-xs text-ink-2">level {lv}</span>
+            {skillRows.map((r) => (
+              <li key={r.skill}>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-ink">{r.skill}</span>
+                  <span
+                    className="tabular rounded px-1.5 py-0.5 text-[11px] font-semibold"
+                    style={{ background: `color-mix(in srgb, var(--accent) ${Math.round(r.weight * 85)}%, var(--surface-2))`, color: r.weight > 0.45 ? "white" : "var(--ink)" }}
+                    title="Skill weight 0-1"
+                  >
+                    {r.weight.toFixed(2)}
+                  </span>
                 </div>
-                <div className="mt-1 grid h-2 grid-cols-5 gap-[2px]">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <span key={n} className="rounded-sm" style={{ background: n <= lv ? `var(--lv${lv})` : "var(--surface-2)" }} />
+                <div className="mt-1 grid h-2 grid-cols-10 gap-[2px]" role="img" aria-label={`${r.skill} ${r.rating} of 10`}>
+                  {Array.from({ length: 10 }, (_, n) => (
+                    <span key={n} className="rounded-sm" style={{ background: n < r.rating ? "var(--accent)" : "var(--surface-2)" }} />
                   ))}
+                </div>
+                <div className="tabular mt-0.5 text-[11px] text-ink-2">
+                  {r.rating}/10 · used {ago(r.lastUsed)} · {r.years} yrs
                 </div>
               </li>
             ))}
-            {skills.length === 0 && <li className="text-sm text-ink-2">No skills recorded.</li>}
+            {skillRows.length === 0 && <li className="text-sm text-ink-2">No skills recorded.</li>}
           </ul>
         </Panel>
       </div>

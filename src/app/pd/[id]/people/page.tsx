@@ -8,6 +8,9 @@ import { company } from "@/lib/data/seed";
 import { idleCapacity } from "@/lib/metrics";
 import { allSkills, bestFit, skillCoverage } from "@/lib/skills";
 import { BestFitFinder } from "@/components/BestFitFinder";
+import { OrgTree } from "@/components/OrgTree";
+import { Gauge } from "@/components/charts/Gauge";
+import { personCapacity } from "@/lib/math/capacity";
 
 export default async function PeoplePage({ params }: { params: Promise<{ id: string }> }) {
   await ensureView();
@@ -27,10 +30,35 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   const coverage = ids.flatMap((pid) => skillCoverage(pid));
   const defaultSkill = (coverage.find((c) => !c.covered) ?? coverage.find((c) => c.thin) ?? coverage[0])?.skill ?? skillList[0];
   const projectName = (pid?: string) => company.projects.find((p) => p.id === pid)?.name ?? "bench";
+  const colors = projectColors(id);
+  const colorOf = (pid: string) => colors.find((c) => c.id === pid)?.color ?? "var(--axis)";
+  // Capacity across the PD's people: booked vs real (after FTE and focus loss).
+  const caps = load.map((l) => personCapacity(l.id));
+  const fteTotal = caps.reduce((s, c) => s + c.fte, 0);
+  const bookedPct = Math.round(caps.reduce((s, c) => s + c.allocatedPct, 0) / Math.max(1, caps.length));
+  const realShare = Math.round((caps.reduce((s, c) => s + c.perProject.reduce((a, x) => a + x.effective, 0), 0) / Math.max(0.1, fteTotal)) * 100);
+  const switching = caps.filter((c) => c.projects >= 2).length;
 
   return (
     <div className="space-y-6">
       <PageHeader eyebrow={pd.name} title="People & skills" subtitle={`${load.length} people across your projects · ${over.length} over 100% · ${matrix.skills.length} key skills`} />
+
+      <section className="card min-w-0 p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[15px] font-semibold text-ink">Your organisation</h2>
+            <p className="mt-0.5 text-xs text-ink-2">Projects, their leads and everyone booked on them. Red: booked over 100% across all projects.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Gauge value={bookedPct} label="avg booked" />
+            <Gauge value={realShare} label="real capacity" warn={200} danger={200} />
+            <Gauge value={over.length} max={Math.max(1, load.length)} unit="" label="over 100%" warn={0} danger={0} />
+            <Gauge value={switching} max={Math.max(1, load.length)} unit="" label="2+ projects" warn={load.length} danger={load.length} />
+          </div>
+        </div>
+        <OrgTree pdId={id} colorOf={colorOf} />
+        <p className="mt-3 text-[11px] text-ink-2">Real capacity = FTE × allocation × focus (1 project 100%, 2 projects 80%, 3 projects 60%): the share of booked time that turns into work.</p>
+      </section>
 
       <BestFitFinder skills={skillList} bySkill={bySkill} pdId={id} projectNames={Object.fromEntries(company.projects.map((p) => [p.id, p.name]))} defaultSkill={defaultSkill} />
 
