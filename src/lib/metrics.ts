@@ -2,7 +2,11 @@
 // these numbers; they never produce them.
 import { company, dayOffset } from "./data/seed";
 import { daysBetween } from "./dates";
+import { monteCarlo } from "./math/forecast";
+import { activeMilestone } from "./math/milestone";
 import { DELIVERY_ROLES, type Milestone, type Rag, type Scope } from "./types";
+
+export { activeMilestone };
 
 
 export function scopedProjects(scope: Scope) {
@@ -21,13 +25,6 @@ export function velocity(projectId: string): number {
   return boost ? Math.min(pts / 2 + boost, Math.max(pts / 2, project!.devCapacityPtsPerWeek)) : pts / 2;
 }
 
-export function activeMilestone(projectId: string): Milestone {
-  const ms = company.milestones
-    .filter((m) => m.projectId === projectId)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  return ms.find((m) => m.dueDate >= company.today) ?? ms[ms.length - 1];
-}
-
 export function forecast(remaining: number, velocityPerWeek: number, daysToDue: number) {
   const forecastDays = remaining === 0 ? 0 : velocityPerWeek === 0 ? 999 : Math.ceil((remaining / velocityPerWeek) * 7);
   return { forecastDays, slipDays: forecastDays - daysToDue };
@@ -39,9 +36,14 @@ export function milestoneProgress(m: Milestone, velocityOverride?: number) {
   const done = items.filter((i) => i.status === "Done").reduce((s, i) => s + i.points, 0);
   const duration = daysBetween(m.startDate, m.dueDate);
   const elapsed = Math.min(Math.max(daysBetween(m.startDate, company.today), 0), duration);
-  const v = velocityOverride ?? velocity(m.projectId);
+  const base = velocity(m.projectId);
+  const v = velocityOverride ?? base;
   const daysToDue = daysBetween(company.today, m.dueDate);
-  const { forecastDays, slipDays } = forecast(total - done, v, daysToDue);
+  // Landing range from the Monte Carlo forecast; a what-if velocity scales the sampled pace.
+  const landing = monteCarlo(m.projectId, { milestone: m, capacityFactor: velocityOverride && base ? velocityOverride / base : 1 });
+  const remaining = total - done;
+  const forecastDays = remaining <= 0 ? 0 : landing.p50Days;
+  const slipDays = remaining <= 0 ? Math.min(0, forecastDays - daysToDue) : forecastDays - daysToDue;
   return {
     milestoneId: m.id,
     name: m.name,
@@ -54,6 +56,10 @@ export function milestoneProgress(m: Milestone, velocityOverride?: number) {
     daysToDue,
     forecastDate: dayOffset(forecastDays),
     slipDays,
+    /** 85% confidence landing and slip (range end). */
+    forecastP85: remaining <= 0 ? dayOffset(0) : landing.p85Date,
+    slipP85: remaining <= 0 ? slipDays : landing.p85Days - daysToDue,
+    confidence: landing.confidence,
   };
 }
 
@@ -228,8 +234,8 @@ export function checkSeed(): string[] {
   };
   const atlas = projectHealth("atlas");
   expect("Atlas M3 % done", atlas.active.pctDone, 48);
-  expect("Atlas M3 % expected", atlas.active.pctExpected, 70);
-  expect("Atlas slip days", atlas.active.slipDays, 6);
+  expect("Atlas M3 % expected", atlas.active.pctExpected, 64);
+  expect("Atlas slip days", atlas.active.slipDays, 8);
   expect("Atlas status", atlas.computedStatus, "Red");
   const nova = projectHealth("nova");
   expect("Nova overdue deps", nova.overdueDepIds.length, 3);

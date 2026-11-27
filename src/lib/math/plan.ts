@@ -2,7 +2,7 @@
 // staffing optimizer that searches moves and checks each with the Monte Carlo forecast.
 import { company } from "../data/seed";
 import { addDays, daysBetween } from "../dates";
-import { activeMilestone } from "../metrics";
+import { activeMilestone } from "./milestone";
 import { focus, personCapacity, personSkillWeight, rampUp, teamCapacity } from "./capacity";
 import { monteCarlo, percentile } from "./forecast";
 

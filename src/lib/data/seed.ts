@@ -271,7 +271,7 @@ interface MilestonePlan {
 const milestonePlans: MilestonePlan[] = [
   { id: "atlas-m1", projectId: "atlas", name: "M1 Discovery & design", start: -120, due: -80, total: 20, done: 20, recent: 0 },
   { id: "atlas-m2", projectId: "atlas", name: "M2 Account APIs", start: -80, due: -21, total: 30, done: 30, recent: 9 },
-  { id: "atlas-m3", projectId: "atlas", name: "M3 Customer portal release", start: -21, due: 9, total: 50, done: 24, recent: 16 },
+  { id: "atlas-m3", projectId: "atlas", name: "M3 Customer portal release", start: -21, due: 12, total: 50, done: 24, recent: 16 },
   { id: "nova-m1", projectId: "nova", name: "M1 Records migration", start: -70, due: -20, total: 25, done: 25, recent: 5 },
   { id: "nova-m2", projectId: "nova", name: "M2 Patient portal integration", start: -20, due: 5, total: 40, done: 18, recent: 16 },
   // Kite: internal timesheet tool, on track (a healthy project in Daniel's portfolio).
@@ -458,7 +458,7 @@ export const meetingNotes = [
   },
   {
     id: "MTG-atlas-08", projectId: "atlas", date: dayOffset(-4), title: "Atlas steering meeting",
-    text: "Bluehaven confirmed UAT window. Customer portal release will go out on 2 Dec. Bilal flagged that QA is stretched between Atlas and Vega.",
+    text: "Bluehaven confirmed UAT window. Customer portal release will go out on 5 Dec. Bilal flagged that QA is stretched between Atlas and Vega.",
   },
   {
     id: "MTG-vega-05", projectId: "vega", date: dayOffset(-3), title: "Vega stand-up summary",
@@ -475,7 +475,7 @@ export const meetingNotes = [
   },
   {
     id: "MTG-atlas-09", projectId: "atlas", date: dayOffset(-1), title: "Bluehaven usability review",
-    text: "Usability tests showed customers get lost on the account settings page; Bluehaven wants it reworked with fewer steps. Decision: keep the 2 Dec date for the customer portal release.",
+    text: "Usability tests showed customers get lost on the account settings page; Bluehaven wants it reworked with fewer steps. Decision: keep the 5 Dec date for the customer portal release.",
   },
   {
     id: "MTG-lyra-04", projectId: "lyra", date: dayOffset(-2), title: "Tidewater roadmap call",
@@ -490,7 +490,7 @@ export const meetingNotes = [
 export const clientEmails = [
   {
     id: "EML-atlas-21", projectId: "atlas", date: dayOffset(-2), from: "programme.office@bluehaven.example",
-    subject: "Portal release date", body: "Thanks for the update. We are counting on the customer portal release on 2 Dec as agreed.",
+    subject: "Portal release date", body: "Thanks for the update. We are counting on the customer portal release on 5 Dec as agreed.",
   },
   {
     id: "EML-nova-14", projectId: "nova", date: dayOffset(-1), from: "it.lead@medora.example",

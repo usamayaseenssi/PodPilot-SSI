@@ -5,11 +5,7 @@ import { activeMilestone, allocationPct, milestoneProgress, projectHealth, veloc
 import { addDays, daysBetween } from "./dates";
 
 
-/** Velocity spread used for the forecast range (best / worst case). */
-export const FORECAST_SPREAD = 0.25;
 
-/** When the remaining work lands at a given velocity (pts/week). */
-const landing = (remaining: number, v: number) => (remaining <= 0 ? company.today : v <= 0 ? addDays(company.today, 120) : addDays(company.today, Math.ceil((remaining / v) * 7)));
 
 /** One row per project for the Landing forecast chart. */
 export function landingForecast(projectIds: string[]) {
@@ -25,9 +21,10 @@ export function landingForecast(projectIds: string[]) {
       milestone: a.name,
       start: m.startDate,
       due: a.dueDate,
+      // Monte Carlo range: P50 likely, P85 late end; the early end mirrors the spread below P50.
       likely: a.forecastDate,
-      early: landing(remaining, a.velocity * (1 + FORECAST_SPREAD)),
-      late: landing(remaining, a.velocity * (1 - FORECAST_SPREAD)),
+      early: remaining <= 0 ? company.today : addDays(a.forecastDate, -Math.max(1, Math.round(daysBetween(a.forecastDate, a.forecastP85) / 2))),
+      late: a.forecastP85,
       slipDays: a.slipDays,
       pctDone: a.pctDone,
       status: h.computedStatus,
@@ -42,7 +39,13 @@ export function burnup(projectId: string) {
   const p = milestoneProgress(m);
   const items = company.issues.filter((i) => i.milestoneId === m.id);
   const v = velocity(projectId);
-  const end = [p.dueDate, p.forecastDate, landing(p.totalPoints - p.donePoints, v * (1 - FORECAST_SPREAD))].sort().pop()!;
+  // Forecast rates that reach the full scope exactly on the Monte Carlo P50 and P85 dates.
+  const remaining = p.totalPoints - p.donePoints;
+  const rateTo = (d: string) => (remaining <= 0 ? 0 : (remaining * 7) / Math.max(1, daysBetween(company.today, d)));
+  const likelyRate = rateTo(p.forecastDate);
+  const slowRate = rateTo(p.forecastP85);
+  const fastRate = likelyRate + (likelyRate - slowRate);
+  const end = [p.dueDate, p.forecastDate, p.forecastP85].sort().pop()!;
   const rows: { date: string; done?: number; scope: number; ideal?: number; likely?: number; range?: [number, number] }[] = [];
   const duration = Math.max(1, daysBetween(m.startDate, m.dueDate));
   for (let d = m.startDate; d <= addDays(end, 7); d = addDays(d, 7)) {
@@ -60,8 +63,8 @@ export function burnup(projectId: string) {
     if (r.date <= company.today) continue;
     const weeks = daysBetween(company.today, r.date) / 7;
     const cap = (x: number) => Math.min(p.totalPoints, Math.round(p.donePoints + x * weeks));
-    r.likely = cap(v);
-    r.range = [cap(v * (1 - FORECAST_SPREAD)), cap(v * (1 + FORECAST_SPREAD))];
+    r.likely = cap(likelyRate);
+    r.range = [cap(slowRate), cap(fastRate)];
   }
   return { milestone: p, rows: merged, velocity: v };
 }

@@ -85,30 +85,34 @@ export function generateCompany(seed: number): GeneratedCompany {
     else if (decoy.has("slip")) s = r.int(-2, 0); // tight but on time
     if (want.has("watermelon") || want.has("slip")) truth.add(`slip:${id}`);
     if (decoy.has("slip") && !want.has("slip")) decoys.push(`slip:${id}`);
-    const total = 40;
-    const done = r.int(12, 22);
-    const remaining = total - done;
+    // Steady pace v (points/week) over the last 4 weeks, chosen so the remaining work lands `s` days
+    // after the due date; the forecast samples exactly these weeks.
+    const remaining = r.int(16, 26);
     const v = (remaining * 7) / Math.max(1, daysToDue + s);
-    const recent = Math.max(1, Math.round(v * 2));
     const mPast: Milestone = { id: `${id}-m1`, projectId: id, name: "M1 Foundations", startDate: day(-70), dueDate: day(-21) };
-    const mNow: Milestone = { id: `${id}-m2`, projectId: id, name: "M2 Release", startDate: day(-21), dueDate: day(daysToDue) };
+    const mNow: Milestone = { id: `${id}-m2`, projectId: id, name: "M2 Release", startDate: day(-28), dueDate: day(daysToDue) };
     milestones.push(mPast, mNow);
     let n = 100;
     const push = (i: Omit<Issue, "id" | "projectId">) => issues.push({ id: `${key}-${++n}`, projectId: id, ...i });
-    // Past milestone: 30 points done, resolved 15-60 days ago.
-    for (let k = 0; k < 6; k++) push({ milestoneId: mPast.id, title: `${r.pick(STORIES)} (M1)`, type: "Story", priority: "Medium", points: 5, status: "Done", assigneeId: team[k % 5], resolvedAt: day(-(16 + k * 7)) });
-    // Active milestone: `recent` points done in the last 13 days, the rest of `done` older.
-    let left = recent;
+    // Past milestone: 30 points done, resolved 29-64 days ago (outside the forecast window).
+    for (let k = 0; k < 6; k++) push({ milestoneId: mPast.id, title: `${r.pick(STORIES)} (M1)`, type: "Story", priority: "Medium", points: 5, status: "Done", assigneeId: team[k % 5], resolvedAt: day(-(29 + k * 7)) });
+    let carry = 0;
+    let doneSoFar = 0;
     let k = 0;
-    while (left > 0) {
-      const pts = Math.min(left, 3);
-      push({ milestoneId: mNow.id, title: `${STORIES[k % STORIES.length]}`, type: "Story", priority: "Medium", points: pts, status: "Done", assigneeId: team[k % 5], resolvedAt: day(-(1 + (k % 12))) });
-      left -= pts;
-      k++;
+    for (let w = 0; w < 4; w++) {
+      carry += v;
+      let week = Math.floor(carry);
+      carry -= week;
+      let d = 0;
+      while (week > 0) {
+        const pts = Math.min(week, 3);
+        push({ milestoneId: mNow.id, title: `${STORIES[k % STORIES.length]}`, type: "Story", priority: "Medium", points: pts, status: "Done", assigneeId: team[k % 5], resolvedAt: day(-(1 + w * 7 + (d++ % 6))) });
+        week -= pts;
+        doneSoFar += pts;
+        k++;
+      }
     }
-    const olderDone = Math.max(0, done - recent);
-    if (olderDone) push({ milestoneId: mNow.id, title: "Setup and scaffolding", type: "Story", priority: "Medium", points: olderDone, status: "Done", assigneeId: team[0], resolvedAt: day(-18) });
-    const doneSoFar = recent + olderDone;
+    const total = doneSoFar + remaining;
     let open = total - doneSoFar;
     // Special open items (count toward remaining work).
     if (want.has("bugs")) {

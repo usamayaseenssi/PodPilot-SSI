@@ -15,6 +15,9 @@ import { RuleTable } from "@/components/StatusRules";
 import { burnup, statusBreakdown, teamLoad, velocityHistory } from "@/lib/charts";
 import { company } from "@/lib/data/seed";
 import { activeMilestone, projectHealth } from "@/lib/metrics";
+import { DriftChart, LandingHistogram, Legend, ScopeChart } from "@/components/charts/Forecast";
+import { addDays } from "@/lib/dates";
+import { driftSeries, monteCarlo, scopeSeries } from "@/lib/math/forecast";
 
 const STATUS_ORDER = { Blocked: 0, "In Progress": 1, "To Do": 2, Done: 3 } as const;
 
@@ -36,6 +39,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const prs = company.pullRequests.filter((p) => p.projectId === pid).sort((a, b2) => b2.reviewWaitDays - a.reviewWaitDays);
   const load = teamLoad([pid]);
   const late = h.active.slipDays > 0;
+  const mc = monteCarlo(pid);
+  const histogram = mc.histogram.map((x) => ({ date: addDays(company.today, x.weeks * 7), pct: Math.round(x.share * 1000) / 10 }));
+  const drift = driftSeries(pid);
+  const scope = scopeSeries(pid);
+  const lastScope = scope[scope.length - 1];
+  const addedPct = Math.round(((lastScope.added + lastScope.rework) / Math.max(1, lastScope.baseline)) * 100);
+  const driftNow = drift.points[drift.points.length - 1]?.p50 ?? 0;
 
   return (
     <div className="space-y-6">
@@ -71,11 +81,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <div className="grid gap-6 lg:grid-cols-[1fr_240px]">
           <div>
             <h2 className="text-[15px] font-semibold text-balance text-ink">
-              {h.active.name} lands {fmtDate(h.active.forecastDate)},{" "}
+              {h.active.name} lands {fmtDate(h.active.forecastDate)}
+              {h.active.forecastP85 !== h.active.forecastDate ? `–${fmtDate(h.active.forecastP85)}` : ""},{" "}
               {late ? <span className="text-crit-ink">{h.active.slipDays} days after</span> : <span className="text-good-ink">{-h.active.slipDays} days before</span>} its{" "}
               {fmtDate(h.active.dueDate)} due date
             </h2>
-            <p className="mt-0.5 mb-4 text-xs text-ink-2">Story points completed against scope, with the forecast from the last two weeks of velocity.</p>
+            <p className="mt-0.5 mb-4 text-xs text-ink-2">
+              Points done against scope. Range: 50% and 85% confidence from 10,000 simulations of the last 4 weeks&apos; pace · confidence {h.active.confidence.level}
+              {h.active.confidence.reasons.length ? ` (${h.active.confidence.reasons.join("; ")})` : ""}.
+            </p>
             <Burnup rows={b.rows} today={company.today} due={h.active.dueDate} />
           </div>
           <dl className="condensed tabular grid grid-cols-2 content-start gap-x-4 gap-y-4 border-line lg:grid-cols-1 lg:border-l lg:pl-6">
@@ -110,6 +124,35 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </dl>
         </div>
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+        <section className="card min-w-0 p-5">
+          <h2 className="text-[15px] font-semibold text-ink">When it lands</h2>
+          <p className="mt-0.5 mb-2 text-xs text-ink-2">
+            {Math.round(mc.histogram.filter((x) => addDays(company.today, x.weeks * 7) <= h.active.dueDate).reduce((s, x) => s + x.share, 0) * 100)}% of simulations land by the due date.
+          </p>
+          <LandingHistogram rows={histogram} due={h.active.dueDate} p50={mc.p50Date} p85={mc.p85Date} />
+          <Legend items={[{ label: "by due date", color: "var(--accent)" }, { label: "after due date", color: "var(--crit)" }]} />
+        </section>
+        <section className="card min-w-0 p-5">
+          <h2 className="text-[15px] font-semibold text-ink">
+            Drift from baseline: {driftNow > 0 ? `+${driftNow} days` : driftNow < 0 ? `${driftNow} days` : "on baseline"}
+          </h2>
+          <p className="mt-0.5 mb-2 text-xs text-ink-2">
+            {drift.ratePerDay > 0.3 ? `Getting later by ${drift.ratePerDay} days per day` : drift.ratePerDay < -0.3 ? `Recovering ${-drift.ratePerDay} days per day` : "Stable over the last week"} · baseline {fmtDate(drift.baselineDue)}
+          </p>
+          <DriftChart points={drift.points} />
+          <Legend items={[{ label: "P50 slip", color: "var(--crit)", line: true }, { label: "up to P85", color: "color-mix(in srgb, var(--crit) 25%, transparent)" }]} />
+        </section>
+        <section className="card min-w-0 p-5">
+          <h2 className="text-[15px] font-semibold text-ink">Scope since baseline: {addedPct > 0 ? `+${addedPct}%` : "unchanged"}</h2>
+          <p className="mt-0.5 mb-2 text-xs text-ink-2">
+            {lastScope.added} pts added, {lastScope.rework} pts rework on top of {lastScope.baseline} pts planned.
+          </p>
+          <ScopeChart rows={scope} />
+          <Legend items={[{ label: "baseline", color: "var(--s1)" }, { label: "added", color: "var(--s4)" }, { label: "rework", color: "var(--crit)" }, { label: "done", color: "var(--good)", line: true }]} />
+        </section>
+      </div>
 
       <section id="status-rules" className="card scroll-mt-6 p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
