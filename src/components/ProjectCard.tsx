@@ -24,6 +24,14 @@ function Progress({ label, value, marker, markerLabel, color = "var(--accent)" }
   );
 }
 
+/** "13–20 Dec", or "28 Dec–6 Jan" across months. */
+function dateRange(a: string, b: string) {
+  const [d1, m1] = fmtDate(a).split(" ");
+  const [d2, m2] = fmtDate(b).split(" ");
+  if (a === b) return fmtDate(a);
+  return m1 === m2 ? `${d1}–${d2} ${m2}` : `${d1} ${m1}–${d2} ${m2}`;
+}
+
 export function ProjectCard({ h, pdId, names, color }: { h: ProjectHealth; pdId: string; names: Record<string, string>; color: string }) {
   const p = h.project;
   const team = company.allocations.filter((a) => a.projectId === p.id).map((a) => company.people.find((x) => x.id === a.personId)!);
@@ -71,8 +79,8 @@ export function ProjectCard({ h, pdId, names, color }: { h: ProjectHealth; pdId:
           <dd className="font-semibold text-ink">{fmtDate(h.active.dueDate)}</dd>
         </div>
         <div>
-          <dt className="text-ink-2">Forecast</dt>
-          <dd className={`font-semibold ${late ? "text-crit-ink" : "text-ink"}`}>{fmtDate(h.active.forecastDate)}</dd>
+          <dt className="text-ink-2" title="50%–85% confidence">Lands</dt>
+          <dd className={`font-semibold ${late ? "text-crit-ink" : "text-ink"}`}>{dateRange(h.active.forecastDate, h.active.forecastP85)}</dd>
         </div>
         <div>
           <dt className="text-ink-2">Blockers</dt>
