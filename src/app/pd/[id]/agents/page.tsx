@@ -16,7 +16,7 @@ export default async function AgentsPage({ params }: { params: Promise<{ id: str
         title="Agent team"
         subtitle="13 agents read Jira, GitHub, people, effort hours and client comms through MCP tool servers, interview the team, check each other's evidence, and write your brief. Runs every day at 08:00 and whenever you press Run."
       />
-      <WarRoom role="PD" id={id} />
+      <WarRoom role="PD" id={id} pdName={pd.name} />
     </div>
   );
 }

@@ -90,7 +90,7 @@ function GraphView({ status }: { status: (name: string) => Status }) {
   );
 }
 
-export function WarRoom({ role, id }: { role: "PD"; id: string }) {
+export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?: string }) {
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
@@ -261,7 +261,7 @@ export function WarRoom({ role, id }: { role: "PD"; id: string }) {
 
           {view === "office" ? (
             <div className="mt-2">
-              <AgentOffice events={events} live={liveRun} running={running} />
+              <AgentOffice events={events} live={liveRun} running={running} pdName={pdName} />
             </div>
           ) : view === "graph" ? (
             <div className="mt-2 overflow-x-auto">
