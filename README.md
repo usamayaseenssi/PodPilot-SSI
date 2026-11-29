@@ -18,6 +18,34 @@ highlights what matters and does the action for you (replay the morning run, dra
 client note, approve a loan between PDs). It uses saved runs and sample data, so it never waits on
 a model. **Reset my demo**, at the top of every page, clears only your own changes.
 
+## For judges
+
+**Live app:** https://podpilot-ssi.vercel.app · press **Start here** for the 3-minute guided demo.
+
+Two workflows, one agent team:
+
+- **Every morning: the delivery brief.** An Orchestrator sends six analyst agents to read Jira, GitHub,
+  staffing, timesheets and client notes through MCP tools. A Chaser interviews the owners of stuck work.
+  An Evidence Critic re-checks every claim and sends weak ones back to their analyst. A Risk Correlator
+  and Action Planner test fixes on a Monte Carlo forecast, and a Brief Writer delivers a cited brief.
+- **After a client meeting: notes to Jira tickets.** The Decision Extractor reads the notes, the Impact
+  Analyst prices each request in days, the Planner breaks it into estimated sub-tasks, and the
+  Assignment agent picks people. The team lead approves, and real Jira tickets are created.
+
+Agents hand work to each other with structured, A2A-style handoff messages (from, to, intent, evidence,
+state), and the War Room shows each one as it happens, including the Critic sending work back.
+
+| Criterion | Where to see it |
+|---|---|
+| Completeness and multi-agent orchestration | **War Room** (Agents in the sidebar): every step, tool call and handoff, live or replayed; the agent office on the landing page; [agent graph](#daily-brief-the-langgraph-agent-graph) |
+| Technical execution | Numbers come from code, not the model; replies validated with a rule-based fallback; key only in environment variables; `npm test` (see [Checks](#checks)) |
+| Creativity and uniqueness | Agents *interview* people to find blockers that are in no system, and every fix is tested against the forecast before it is suggested |
+| Business value | Built for SSI's Project Directors and team leads; the landing page estimates the time saved per PD, with its assumptions |
+| Presentation and live product | Start here guided demo, **Architecture** page with source-linked diagrams, works on phone and desktop |
+
+Models run through the SSI LiteLLM gateway: `claude-haiku` for the analyst steps and
+`claude-sonnet-5-5` for the brief. Jira links open a private demo site, so ticket details are shown in the app.
+
 ## What it does
 
 | For | What they get |

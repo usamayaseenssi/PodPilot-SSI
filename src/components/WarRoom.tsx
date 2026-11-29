@@ -124,7 +124,7 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
           if (r?.events) {
             setEvents(r.events);
             setResult(r.result);
-            setReplayed(`${r.trigger === "scheduled" ? "Scheduled 08:00 run" : "Your last run"} · ${new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`);
+            setReplayed(`${r.trigger === "scheduled" ? "Saved morning run" : "Your last run"} · ${new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" })}`);
           }
         })
         .catch(() => {});
@@ -338,7 +338,7 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
         <div className="mt-4 rounded-lg border border-line p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-ink">Handoffs · {handoffs.length} typed cards between agents</span>
-            <span className="text-[11px] text-ink-2">Agents never pass free text: each handoff carries intent, evidence ids and state.</span>
+            <span className="text-[11px] text-ink-2">A2A-style messages: agents never pass free text; each handoff carries from, to, intent, evidence ids and state.</span>
           </div>
           <ol className="space-y-1.5">
             {handoffs.map(({ t, card }, i) => (

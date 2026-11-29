@@ -172,7 +172,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm text-ink">
                         {s.issue.jira ? (
-                          <a href={s.issue.jira.url} target="_blank" rel="noreferrer" className="font-medium hover:text-accent-ink">
+                          <a href={s.issue.jira.url} title="Opens the private demo Jira site (sign-in needed)" target="_blank" rel="noreferrer" className="font-medium hover:text-accent-ink">
                             {s.issue.jira.key}
                           </a>
                         ) : (

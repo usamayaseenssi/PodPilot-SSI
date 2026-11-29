@@ -59,7 +59,7 @@ export default async function IssuePage({ params }: { params: Promise<{ id: stri
         }
         actions={
           project.jira && (
-            <a href={project.jira.url} target="_blank" rel="noreferrer" className="rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink shadow-xs hover:bg-surface-2">
+            <a href={project.jira.url} title="Opens the private demo Jira site (sign-in needed)" target="_blank" rel="noreferrer" className="rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink shadow-xs hover:bg-surface-2">
               Open Jira board
             </a>
           )
@@ -85,7 +85,7 @@ export default async function IssuePage({ params }: { params: Promise<{ id: stri
                         <span className="rounded bg-surface-2 px-1.5 py-0.5 font-medium text-ink-2">{r.type}</span>
                         <span className="font-mono text-ink-2">{r.id}</span>
                         {r.url && (
-                          <a href={r.url} target="_blank" rel="noreferrer" className="ml-auto font-medium text-accent-ink hover:underline">
+                          <a href={r.url} title={r.url.includes("atlassian.net") ? "Opens the private demo Jira site (sign-in needed)" : undefined} target="_blank" rel="noreferrer" className="ml-auto font-medium text-accent-ink hover:underline">
                             Open in {r.url.includes("github") ? "GitHub" : "Jira"} ↗
                           </a>
                         )}

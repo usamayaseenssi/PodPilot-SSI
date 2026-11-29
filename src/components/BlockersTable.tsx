@@ -73,7 +73,7 @@ export function BlockersTable({ rows, names, projects }: { rows: Blocker[]; name
                 </td>
                 <td className="max-w-[280px]">
                   {r.url ? (
-                    <a href={r.url} target="_blank" rel="noreferrer" className="font-medium text-accent-ink underline-offset-2 hover:underline">
+                    <a href={r.url} title={r.url.includes("atlassian.net") ? "Opens the private demo Jira site (sign-in needed)" : undefined} target="_blank" rel="noreferrer" className="font-medium text-accent-ink underline-offset-2 hover:underline">
                       {r.id}
                     </a>
                   ) : (

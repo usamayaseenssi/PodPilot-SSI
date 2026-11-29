@@ -56,7 +56,7 @@ export default async function ProofPage() {
           <KpiCard label="Issues found (recall)" value={`${ev.recall}%`} tone={ev.recall >= 90 ? "good" : "warn"} foot={`${ev.issuesFoundPerCompany} per company`} />
           <KpiCard label="Reports that were real (precision)" value={`${ev.precision}%`} tone={ev.precision >= 90 ? "good" : "warn"} foot={`${ev.falseAlarmsPerCompany} false alarms per company`} />
           <KpiCard label="Issues injected" value={ev.injected} foot={`${ev.decoys} decoys that should not be reported`} />
-          <KpiCard label="Mode" value={ev.mode} foot={`seeds ${ev.seeds} · ${new Date(ev.ranAt).toLocaleDateString("en-GB")}`} />
+          <KpiCard label="Mode" value={ev.mode} foot={`seeds ${ev.seeds} · ${new Date(ev.ranAt).toLocaleDateString("en-GB", { timeZone: "Asia/Karachi" })}`} />
         </div>
       </section>
 
@@ -118,7 +118,7 @@ export default async function ProofPage() {
             <tbody>
               {runs.map((r) => (
                 <tr key={r.at + r.scopeKey} className="border-b border-line last:border-0">
-                  <td className="py-1.5 text-ink">{new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                  <td className="py-1.5 text-ink">{new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" })}</td>
                   <td className="text-ink">{r.scopeKey}</td>
                   <td className="text-ink-2">
                     {r.trigger} · {r.mode}

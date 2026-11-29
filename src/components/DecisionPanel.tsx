@@ -31,14 +31,14 @@ export function DecisionPanel({ issueKey, projectId, title, fix, existing }: { i
     return (
       <div className={`rounded-xl p-4 ${decision.status === "approved" ? "bg-good/10" : "bg-surface-2"}`}>
         <p className={`text-sm font-semibold ${decision.status === "approved" ? "text-good-ink" : "text-ink-2"}`}>
-          {decision.status === "approved" ? "✓ Approved" : "Dismissed"} · {new Date(decision.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+          {decision.status === "approved" ? "✓ Approved" : "Dismissed"} · {new Date(decision.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" })}
         </p>
         <p className="mt-1 text-sm text-ink">{decision.text}</p>
         {decision.reason && <p className="mt-1 text-xs text-ink-2">Reason: {decision.reason}</p>}
         {decision.ticket && (
           <p className="mt-2 text-sm">
             {decision.ticket.url ? (
-              <a href={decision.ticket.url} target="_blank" rel="noreferrer" className="font-medium text-accent-ink underline">
+              <a href={decision.ticket.url} title="Opens the private demo Jira site (sign-in needed)" target="_blank" rel="noreferrer" className="font-medium text-accent-ink underline">
                 Jira {decision.ticket.key}
               </a>
             ) : (

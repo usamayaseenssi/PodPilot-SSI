@@ -86,7 +86,7 @@ function SubTaskRow({ s, card, leadId, onChange }: { s: SubTaskDraft; card: Chan
         )}
         {s.jira &&
           (s.jira.url ? (
-            <a href={s.jira.url} target="_blank" rel="noreferrer" className="ml-auto font-medium text-accent-ink underline">
+            <a href={s.jira.url} title="Opens the private demo Jira site (sign-in needed)" target="_blank" rel="noreferrer" className="ml-auto font-medium text-accent-ink underline">
               {s.jira.key}
             </a>
           ) : (

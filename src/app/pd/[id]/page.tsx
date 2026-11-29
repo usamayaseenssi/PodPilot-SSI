@@ -187,7 +187,7 @@ export default async function PdOverview({ params }: { params: Promise<{ id: str
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm text-ink">
                     {b.url ? (
-                      <a href={b.url} target="_blank" rel="noreferrer" className="font-medium hover:text-accent-ink">
+                      <a href={b.url} title={b.url.includes("atlassian.net") ? "Opens the private demo Jira site (sign-in needed)" : undefined} target="_blank" rel="noreferrer" className="font-medium hover:text-accent-ink">
                         {b.id}
                       </a>
                     ) : (

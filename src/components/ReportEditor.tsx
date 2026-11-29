@@ -54,7 +54,7 @@ export function ReportEditor({ projectId, period, draft, computedStatus, saved }
         <button onClick={() => setText(draft)} className="text-xs text-ink-2 underline">
           Reset to draft
         </button>
-        {state.savedAt && <span className="ml-auto text-xs font-medium text-good-ink">✓ Approved {new Date(state.savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>}
+        {state.savedAt && <span className="ml-auto text-xs font-medium text-good-ink">✓ Approved {new Date(state.savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" })}</span>}
       </div>
     </section>
   );

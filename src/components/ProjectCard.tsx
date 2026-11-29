@@ -102,7 +102,7 @@ export function ProjectCard({ h, pdId, names, color }: { h: ProjectHealth; pdId:
         </div>
         <div className="flex items-center gap-3 text-xs">
           {p.jira && (
-            <a href={p.jira.url} target="_blank" rel="noreferrer" className="text-ink-2 hover:text-ink">
+            <a href={p.jira.url} title="Opens the private demo Jira site (sign-in needed)" target="_blank" rel="noreferrer" className="text-ink-2 hover:text-ink">
               Jira
             </a>
           )}

@@ -58,7 +58,7 @@ function SyncButton({ lastSync }: { lastSync?: string | null }) {
   }
   return (
     <div className="mt-1.5 flex items-center justify-between gap-2">
-      <span>{state.note ?? (lastSync ? `Jira synced ${new Date(lastSync).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Jira not synced yet")}</span>
+      <span>{state.note ?? (lastSync ? `Jira synced ${new Date(lastSync).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" })}` : "Jira not synced yet")}</span>
       <button onClick={sync} disabled={state.busy} className="rounded border border-line px-1.5 py-0.5 text-[10px] font-medium text-ink hover:bg-surface disabled:opacity-60">
         {state.busy ? "Syncing…" : "Sync now"}
       </button>

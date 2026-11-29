@@ -266,6 +266,16 @@ export default async function Home() {
             A team of AI agents reads your delivery systems every morning, checks each other&apos;s evidence, and hands you a short brief: what is at risk, the cause, and a
             fix already tested against the forecast.
           </p>
+          <ul className="mt-4 grid max-w-xl gap-2 text-sm sm:grid-cols-2">
+            <li className="rounded-lg border border-line bg-surface px-3 py-2">
+              <span className="font-medium text-ink">Every morning</span>
+              <span className="block text-ink-2">Risks, causes and tested fixes in a cited brief</span>
+            </li>
+            <li className="rounded-lg border border-line bg-surface px-3 py-2">
+              <span className="font-medium text-ink">After a client meeting</span>
+              <span className="block text-ink-2">Notes become planned, assigned Jira tickets</span>
+            </li>
+          </ul>
           <div className="mt-6 flex flex-wrap gap-3">
             <StartHereButton className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:opacity-90">Start here: 3-minute guided demo</StartHereButton>
             <a href="#dashboards" className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-xs hover:bg-surface-2">

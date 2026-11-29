@@ -39,6 +39,7 @@ export function ViewingBanner({ demoDate, pds, leads }: { demoDate: string; pds:
             "Fictional demo company"
           )}{" "}
           · demo date {demoDate}
+          <span className="hidden md:inline"> · Jira links open a private demo site (sign-in needed); ticket details are shown here</span>
         </span>
         <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
           <button onClick={() => startGuide(router)} className="font-medium text-accent-ink hover:underline">
