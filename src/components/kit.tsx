@@ -64,6 +64,31 @@ export function KpiCard({ label, value, tone = "neutral", chip, visual, foot, hr
   );
 }
 
+/** Done vs planned on one track: the bar is done, the tick is where the plan says we should be by today. */
+export function ProgressTrack({ done, planned, label }: { done: number; planned: number; label?: string }) {
+  return (
+    <div className="relative h-2 rounded-full bg-surface-2" role="img" aria-label={label ?? `${done}% done, ${planned}% planned by today`}>
+      <div className={`h-2 rounded-full ${done < planned ? "bg-warn" : "bg-good"}`} style={{ width: `${Math.min(100, Math.max(0, done))}%` }} />
+      <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${Math.min(100, Math.max(0, planned))}% - 1px)` }} title={`Planned by today: ${planned}%`} />
+    </div>
+  );
+}
+
+/** Small horizontal bars for a handful of values against a threshold line (e.g. days waiting). */
+export function ThresholdBars({ items, threshold, max, unit, label }: { items: { key: string; label: string; value: number }[]; threshold: number; max?: number; unit: string; label: string }) {
+  const top = Math.max(max ?? 0, threshold * 1.6, ...items.map((i) => i.value)) || 1;
+  return (
+    <div className="relative space-y-1 py-0.5" role="img" aria-label={label}>
+      {items.map((i) => (
+        <div key={i.key} className="h-1.5 rounded-full bg-surface-2" title={`${i.label}: ${i.value} ${unit}`}>
+          <div className={`h-1.5 rounded-full ${i.value > threshold ? "bg-crit" : "bg-accent"}`} style={{ width: `${Math.max(3, (i.value / top) * 100)}%` }} />
+        </div>
+      ))}
+      <div className="absolute inset-y-0 w-px bg-ink/60" style={{ left: `${(threshold / top) * 100}%` }} title={`${threshold} ${unit}`} aria-hidden />
+    </div>
+  );
+}
+
 /** Sparkline with a soft gradient area. */
 export function Sparkline({ values, color = "var(--accent)", height = 40, label }: { values: number[]; color?: string; height?: number; label: string }) {
   const w = 160;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader, Sparkline, StatusPill } from "@/components/kit";
+import { PageHeader, ProgressTrack, Sparkline, StatusPill } from "@/components/kit";
 import { fmtDate } from "@/components/ui";
 import { company } from "@/lib/data/seed";
 import { nDays, plural } from "@/lib/dates";
@@ -43,9 +43,8 @@ export default async function ReportsPage({ params }: { params: Promise<{ id: st
                     <strong className="text-ink">{r.milestone.pctDone}%</strong> · plan {r.milestone.pctPlanned}%
                   </span>
                 </div>
-                <div className="relative mt-1.5 h-2 rounded-full bg-surface-2" aria-hidden>
-                  <div className={`h-2 rounded-full ${r.milestone.pctDone < r.milestone.pctPlanned ? "bg-warn" : "bg-good"}`} style={{ width: `${r.milestone.pctDone}%` }} />
-                  <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${r.milestone.pctPlanned}% - 1px)` }} />
+                <div className="mt-1.5">
+                  <ProgressTrack done={r.milestone.pctDone} planned={r.milestone.pctPlanned} />
                 </div>
               </div>
 

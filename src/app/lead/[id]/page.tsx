@@ -2,7 +2,9 @@
 // queue, load and leave, plus what the agents' interviews surfaced. Same records as the PD view.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, KpiCard, PageHeader, Panel, StatusPill } from "@/components/kit";
+import { Avatar, KpiCard, PageHeader, Panel, ProgressTrack, SegmentBar, StatusPill, ThresholdBars } from "@/components/kit";
+import { Burnup } from "@/components/charts/Burnup";
+import { burnup } from "@/lib/charts";
 import { fmtDate } from "@/components/ui";
 import type { RunResult } from "@/lib/agents/orchestrator";
 import { company } from "@/lib/data/seed";
@@ -60,6 +62,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           value={late ? `${nDays(h.active.slipDays)} late` : "On time"}
           tone={late ? "bad" : "good"}
           chip={<StatusPill status={h.computedStatus} />}
+          visual={<ProgressTrack done={h.active.pctDone} planned={h.active.pctExpected} />}
           foot={`${h.active.name} · ${h.active.pctDone}% done vs ${h.active.pctExpected}% planned`}
         />
         <KpiCard
@@ -68,6 +71,16 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           value={stuck.length}
           tone={stuck.length ? "bad" : "good"}
           chip={stuck.length ? `oldest ${Math.max(...stuck.map((s) => s.days ?? 0))} days` : "nothing stuck"}
+          visual={
+            stuck.length ? (
+              <ThresholdBars
+                items={stuck.slice(0, 5).map((s) => ({ key: s.issue.id, label: s.issue.title, value: s.days ?? STUCK_AFTER_DAYS }))}
+                threshold={STUCK_AFTER_DAYS}
+                unit="days"
+                label={`Days stuck per item; line at ${STUCK_AFTER_DAYS} days`}
+              />
+            ) : undefined
+          }
           foot={`Blocked, overdue, or in progress over ${STUCK_AFTER_DAYS} days`}
         />
         <KpiCard
@@ -76,6 +89,11 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           value={`${h.reviews.medianWaitDays} days`}
           tone={h.reviews.medianWaitDays > 3 ? "bad" : h.reviews.medianWaitDays > 2 ? "warn" : "good"}
           chip={waiting.length ? `${waiting.length} PRs over 2 days` : "flowing"}
+          visual={
+            reviews.length ? (
+              <ThresholdBars items={reviews.slice(0, 5).map((r) => ({ key: r.pr.id, label: r.pr.title, value: r.pr.reviewWaitDays }))} threshold={2} unit="days" label="Days each pull request has waited for review; line at 2 days" />
+            ) : undefined
+          }
           foot={h.reviews.prCount ? `Median wait · ${h.reviews.prCount} open pull requests` : "No open pull requests"}
         />
         <KpiCard
@@ -84,10 +102,21 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           value={`${members.length} people`}
           tone={over.length ? "warn" : "good"}
           chip={over.length ? `${over.length} over 100%` : "nobody overloaded"}
+          visual={
+            <SegmentBar
+              label="Team by load"
+              parts={[
+                { label: "Over 100%", value: over.length, color: "var(--crit)" },
+                { label: "Fully booked", value: members.filter((m) => m.allocationPct === 100).length, color: "var(--accent)" },
+                { label: "Has free time", value: members.filter((m) => m.allocationPct < 100).length, color: "var(--good)" },
+              ].filter((x) => x.value > 0)}
+            />
+          }
           foot={away.length ? `${away.length} with leave coming up` : "No leave booked"}
         />
       </div>
 
+      <div className="grid gap-4 xl:grid-cols-[1.25fr_1fr] [&>*]:min-w-0">
       <Panel title="What needs you today" subtitle="Issues on your project you can act on. Each one is computed from Jira, GitHub and allocations; open it for the evidence.">
         {asks.length === 0 ? (
           <p className="text-sm text-ink-2">Nothing needs you: on time, nobody overloaded, reviews flowing.</p>
@@ -112,6 +141,10 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           </ul>
         )}
       </Panel>
+        <Panel title={`${h.active.name}: progress`} subtitle={`Points done against scope. Likely ${fmtDate(h.active.forecastDate)}, due ${fmtDate(h.active.dueDate)}.`}>
+          <Burnup rows={burnup(project.id).rows} today={company.today} due={h.active.dueDate} height={220} />
+        </Panel>
+      </div>
 
       {heard.length > 0 && (
         <Panel title="What the team told the agents" subtitle="Found in this morning's interviews, not in any system yet. Worth a word with the person.">

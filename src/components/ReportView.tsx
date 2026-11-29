@@ -1,6 +1,6 @@
 // The client-facing status report as a page: what the client will read, built from the same data as
 // the editable text next to it. Server-rendered; the weekly chart is plain SVG.
-import { StatusPill } from "@/components/kit";
+import { ProgressTrack, StatusPill } from "@/components/kit";
 import { fmtDate } from "@/components/ui";
 import { nDays, plural } from "@/lib/dates";
 import type { ReportData } from "@/lib/reports";
@@ -12,17 +12,6 @@ function Stat({ label, value, note, children }: { label: string; value: React.Re
       <div className="tabular mt-0.5 text-lg font-semibold text-ink">{value}</div>
       {children}
       {note && <div className="mt-1 text-xs text-ink-2">{note}</div>}
-    </div>
-  );
-}
-
-/** Done vs planned on one track: the bar is done, the tick is where the plan says we should be. */
-function ProgressTrack({ done, planned }: { done: number; planned: number }) {
-  const behind = done < planned;
-  return (
-    <div className="relative mt-2 h-2 rounded-full bg-surface-2" role="img" aria-label={`${done}% done, ${planned}% planned`}>
-      <div className={`h-2 rounded-full ${behind ? "bg-warn" : "bg-good"}`} style={{ width: `${Math.min(100, done)}%` }} />
-      <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${Math.min(100, planned)}% - 1px)` }} title={`Planned by today: ${planned}%`} />
     </div>
   );
 }
@@ -132,7 +121,9 @@ export function ReportView({ r, projectName }: { r: ReportData; projectName: str
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={r.milestone.name} value={`${r.milestone.pctDone}%`} note={`${r.milestone.pctPlanned}% planned by now`}>
-          <ProgressTrack done={r.milestone.pctDone} planned={r.milestone.pctPlanned} />
+          <div className="mt-2">
+            <ProgressTrack done={r.milestone.pctDone} planned={r.milestone.pctPlanned} />
+          </div>
         </Stat>
         <Stat label="Delivered" value={plural(r.delivered.length, "item")} note={`${r.deliveredPoints} points in this period`} />
         <Stat
