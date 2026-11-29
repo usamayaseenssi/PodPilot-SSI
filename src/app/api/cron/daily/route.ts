@@ -11,6 +11,10 @@ export const maxDuration = 300;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return Response.json({ error: "unauthorized" }, { status: 401 });
+  // Off unless DAILY_RUN_ENABLED=true: the schedule stays in vercel.json but spends no model
+  // credit until it is switched on. Saved briefs and replays keep working either way.
+  if (process.env.DAILY_RUN_ENABLED !== "true")
+    return Response.json({ skipped: true, reason: "Daily run is switched off (set DAILY_RUN_ENABLED=true to turn it on)." });
 
   await ensureCompany();
   const started = Date.now();

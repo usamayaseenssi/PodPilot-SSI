@@ -122,7 +122,7 @@ everything, copy `.env.example` to `.env` and fill in what you have:
 | `MONGODB_URI`, `MONGODB_DB` | Persistent data and sessions (`npm run seed:mongo` loads the demo company) |
 | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | Real Jira tickets on approval (`npm run seed:jira`) |
 | `GITHUB_API_TOKEN`, `GITHUB_OWNER` | Demo repositories with real pull requests (`npm run seed:github`) |
-| `CRON_SECRET` | The scheduled 08:00 run on Vercel |
+| `CRON_SECRET`, `DAILY_RUN_ENABLED` | The scheduled 08:00 run on Vercel (off unless `DAILY_RUN_ENABLED=true`) |
 | `LIVE_RUN_CONCURRENCY` | Live agent runs allowed at once (default 2) |
 
 Secrets are read only by server code and `.env*` is git-ignored.
