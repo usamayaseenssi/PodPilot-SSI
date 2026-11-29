@@ -139,22 +139,24 @@ function Funnel({ run }: { run: StoredRun }) {
   ];
   const max = Math.max(1, ...steps.map((s) => s.v));
   return (
-    <div className="rounded-xl bg-surface-2 p-4">
-      <div className="mb-3 text-xs font-semibold text-ink-2">What the agents did</div>
-      <ul className="space-y-2">
+    <div className="rounded-xl bg-surface-2 px-4 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-xs font-semibold text-ink-2">What the agents did</span>
+        <span className="text-[11px] text-ink-2">
+          {run.rejected} claim{run.rejected === 1 ? "" : "s"} rejected by the Evidence Critic · {(run.stats.durationMs / 1000).toFixed(1)}s
+        </span>
+      </div>
+      <ol className="mt-2 grid grid-cols-5 gap-2" aria-label="Agent run, step by step">
         {steps.map((s) => (
-          <li key={s.label} className="grid grid-cols-[64px_1fr_28px] items-center gap-2 text-[11px]">
-            <span className="text-ink-2">{s.label}</span>
-            <span className="flex justify-center">
-              <span className="h-5 rounded" style={{ width: `${Math.max(8, (s.v / max) * 100)}%`, background: s.color }} />
-            </span>
-            <span className="tabular text-right font-semibold text-ink">{s.v}</span>
+          <li key={s.label} className="min-w-0">
+            <div className="tabular text-base font-semibold text-ink">{s.v}</div>
+            <div className="truncate text-[11px] text-ink-2">{s.label}</div>
+            <div className="mt-1 h-1.5 rounded-full bg-surface">
+              <div className="h-1.5 rounded-full" style={{ width: `${Math.max(6, (s.v / max) * 100)}%`, background: s.color }} />
+            </div>
           </li>
         ))}
-      </ul>
-      <div className="mt-3 text-[11px] text-ink-2">
-        {run.rejected} claim{run.rejected === 1 ? "" : "s"} rejected by the Evidence Critic · {(run.stats.durationMs / 1000).toFixed(1)}s
-      </div>
+      </ol>
     </div>
   );
 }
@@ -212,12 +214,13 @@ export function LatestBrief({
             </div>
           )}
           <p className="text-[15px] font-medium text-pretty text-ink">{run.brief[0]}</p>
-          <div className="grid gap-5 xl:grid-cols-[1fr_260px]">
+          <Funnel run={run} />
+          <div>
             <div className="space-y-5">
               {result.risks.length > 0 && (
                 <div>
                   <h3 className="mb-2 text-xs font-semibold text-ink-2">Top risks</h3>
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                     {result.risks.slice(0, 4).map((r) => (
                       <RiskTile key={r.id} risk={r} color={colorOf(r.projectId)} />
                     ))}
@@ -235,7 +238,6 @@ export function LatestBrief({
                 </div>
               )}
             </div>
-            <Funnel run={run} />
           </div>
         </div>
       )}
