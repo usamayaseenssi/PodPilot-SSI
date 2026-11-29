@@ -110,19 +110,6 @@ export function SegmentBar({ parts, label }: { parts: { label: string; value: nu
   );
 }
 
-/** Small donut showing a share (e.g. milestones on time). */
-export function MiniDonut({ value, total, color = "var(--accent)", size = 44, label }: { value: number; total: number; color?: string; size?: number; label: string }) {
-  const r = 16;
-  const c = 2 * Math.PI * r;
-  const share = total ? value / total : 0;
-  return (
-    <svg viewBox="0 0 40 40" style={{ width: size, height: size }} role="img" aria-label={label}>
-      <circle cx="20" cy="20" r={r} fill="none" stroke="var(--surface-2)" strokeWidth={6} />
-      <circle cx="20" cy="20" r={r} fill="none" stroke={color} strokeWidth={6} strokeDasharray={`${share * c} ${c}`} strokeLinecap="round" transform="rotate(-90 20 20)" />
-    </svg>
-  );
-}
-
 /** Coloured status pill with icon (status is never colour alone). */
 export function StatusPill({ status }: { status: "Green" | "Amber" | "Red" }) {
   const s = {

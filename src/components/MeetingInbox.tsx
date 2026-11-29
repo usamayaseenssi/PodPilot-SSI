@@ -24,7 +24,7 @@ async function post(path: string, body: unknown): Promise<{ ok: true; card: Chan
 
 function PhaseBar({ s }: { s: SubTaskDraft }) {
   const total = s.phases.reduce((a, p) => a + p.p50, 0) || 1;
-  const tones = ["bg-accent", "bg-accent/70", "bg-accent/45", "bg-accent/25"];
+  const tones = ["bg-accent", "bg-accent/80", "bg-accent/60", "bg-accent/45", "bg-accent/30", "bg-accent/20"];
   return (
     <div className="mt-1.5">
       <div className="flex h-2 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={s.phases.map((p) => `${p.label} ${p.p50}h`).join(", ")}>

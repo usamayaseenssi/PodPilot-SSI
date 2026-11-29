@@ -33,7 +33,6 @@ export interface LendRequest {
   };
 }
 
-const nameOf = (id: string) => company.people.find((p) => p.id === id)?.name ?? id;
 
 /** People with free time who would shorten the slip, best first (QA only when bugs are the bottleneck). */
 export function lendOptions(projectId: string): LendOption[] {
@@ -77,4 +76,3 @@ export function buildLendRequest(projectId: string, personId?: string): LendRequ
   };
 }
 
-export const describeLend = (r: LendRequest) => `${nameOf(r.fromPdId)} asks ${nameOf(r.toPdId)} for ${nameOf(r.personId)}`;

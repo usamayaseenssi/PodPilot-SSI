@@ -124,9 +124,6 @@ export async function ensureCompany(): Promise<DataSource> {
   return state;
 }
 
-/** Last known data source, for the header badge (no I/O). */
-export const currentDataSource = (): DataSource | null => g.__podpilotData?.state ?? null;
-
 // ---------- Agent run history ----------
 
 export type RunTrigger = "scheduled" | "on-demand";
