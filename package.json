@@ -23,7 +23,8 @@
     "test:meetings": "tsx scripts/test-meetings.ts",
     "test:isolation": "tsx scripts/test-isolation.ts",
     "test:lending": "tsx scripts/test-lending.ts",
-    "test": "npm run -s check:seed && npm run -s test:math && npm run -s test:extractor && npm run -s test:meetings && npm run -s test:isolation && npm run -s test:lending"
+    "test": "npm run -s check:seed && npm run -s test:math && npm run -s test:extractor && npm run -s test:meetings && npm run -s test:isolation && npm run -s test:lending && npm run -s test:queue",
+    "test:queue": "tsx scripts/test-queue.ts"
   },
   "dependencies": {
     "@langchain/core": "^1.3.5",

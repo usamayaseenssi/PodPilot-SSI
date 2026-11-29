@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar, StatusPill } from "@/components/kit";
+import { StartHereButton } from "@/components/StartHereButton";
 import { fmtDate } from "@/components/ui";
 import { analysts } from "@/lib/agents/analysts";
 import { company } from "@/lib/data/seed";
@@ -123,6 +124,7 @@ function LoadBars({ rows }: { rows: { id: string; name: string; pct: number }[] 
   );
 }
 
+const fmtMinutes = (m: number) => (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} hours`);
 const nameOf = (id: string) => company.people.find((p) => p.id === id)?.name ?? id;
 const first = (id: string) => nameOf(id).split(" ")[0];
 
@@ -179,6 +181,17 @@ export default async function Home() {
     { t: "Check", d: "An Evidence Critic rejects any claim whose records do not exist or whose numbers do not re-compute from the data. Rejected claims go back for a fix or are dropped." },
     { t: "Act", d: "You get a short brief with the top risks, why each one happened, and fixes already tested against the forecast. Approving a fix creates a real Jira task; borrowing a person sends a request to the other PD." },
   ];
+
+  // Time saved: an estimate with its assumptions on screen (not a measurement).
+  const pdProjects = company.projects.filter((x) => x.pdId === "pd-daniel").length;
+  const timeRows = [
+    { task: "Client status reports", before: 45 * pdProjects, after: 10 * pdProjects, assumption: `${pdProjects} reports a week: about 45 min each by hand, 10 min to review a draft` },
+    { task: "Checking status across tools", before: 20 * 5, after: 5 * 5, assumption: "Each workday: 20 min across Jira, GitHub and chat, or 5 min reading the brief" },
+    { task: "Turning client requests into tickets", before: 30 * 2, after: 10 * 2, assumption: "About 2 requests a week: 30 min to break down and assign, or 10 min to review" },
+    { task: "Staffing and what-if questions", before: 30, after: 10, assumption: "One staffing question a week, checked with the forecast instead of by hand" },
+  ];
+  const savedTotal = timeRows.reduce((t, r) => t + r.before - r.after, 0);
+  const maxBefore = Math.max(...timeRows.map((r) => r.before));
 
   // Each benefit with the mechanism behind it and a small visual computed from the demo data.
   const phoenixTeam = [...new Set(company.allocations.filter((a) => a.projectId === "phoenix").map((a) => a.personId))]
@@ -252,11 +265,9 @@ export default async function Home() {
             fix already tested against the forecast.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href="#dashboards" className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:opacity-90">
+            <StartHereButton className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:opacity-90">Start here: 3-minute guided demo</StartHereButton>
+            <a href="#dashboards" className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-xs hover:bg-surface-2">
               Open a dashboard
-            </a>
-            <a href="#problem" className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-xs hover:bg-surface-2">
-              Why it exists
             </a>
           </div>
         </div>
@@ -339,6 +350,50 @@ export default async function Home() {
         </Link>
       </section>
 
+      {/* Why not just Jira: the question every reviewer asks first. */}
+      <section aria-labelledby="why-not-jira">
+        <h2 id="why-not-jira" className="text-2xl font-semibold tracking-tight text-ink">
+          Why not just Jira?
+        </h2>
+        <p className="mt-2 max-w-2xl text-ink-2">PodPilot does not replace Jira. It reads from it, joins it with everything Jira cannot see, and writes approved tasks back.</p>
+        <div className="card mt-6 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="bg-surface-2 text-xs text-ink-2">
+              <tr>
+                <th scope="col" className="w-[18%] px-5 py-2.5 font-medium">
+                  <span className="sr-only">Compared on</span>
+                </th>
+                <th scope="col" className="w-[30%] px-5 py-2.5 font-medium">
+                  Jira or Azure DevOps
+                </th>
+                <th scope="col" className="px-5 py-2.5 font-medium text-accent-ink">
+                  PodPilot
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)]">
+              {[
+                ["Sees", "Tickets, in one tool", "Tickets, code reviews, staffing, skills, leave, timesheets and client meetings, joined every morning"],
+                ["Forecast", "One project's velocity", "A landing range (P50 to P85) per milestone with its confidence, across a PD's whole portfolio"],
+                ["People", "An assignee field", "Load across every project, focus lost to switching, and who could help and from when"],
+                ["Client requests", "Typed in by hand", "Meeting notes become estimated, assigned tickets once the lead approves"],
+                ["Status", "Whatever someone set", "Red, Amber or Green from 8 fixed rules, with the values that fired"],
+                ["Checks itself", "No", "An Evidence Critic rejects any claim the records do not support"],
+                ["Across PDs", "No", "Finds free people on other PDs' projects and asks their PD"],
+              ].map(([row, jira, pp]) => (
+                <tr key={row} className="align-top">
+                  <th scope="row" className="px-5 py-3 font-medium text-ink">
+                    {row}
+                  </th>
+                  <td className="px-5 py-3 text-ink-2">{jira}</td>
+                  <td className="px-5 py-3 text-ink">{pp}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {/* Where the benefit comes from: each benefit tied to the mechanism behind it. */}
       <section>
         <h2 className="text-2xl font-semibold tracking-tight text-ink">Where the benefit comes from</h2>
@@ -353,17 +408,61 @@ export default async function Home() {
             </Link>
           ))}
         </div>
-        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-          {[
-            ["Not a scorecard of people", "It shows load and blockers so work can be rebalanced, never a rating of anyone."],
-            ["No money involved", "Risk is measured in days late, blocked work and effort hours, all visible in the records."],
-            ["Not on autopilot", "Agents recommend; a PD or lead approves. Lending a person needs the other PD's OK."],
-          ].map(([t, d]) => (
-            <div key={t} className="rounded-lg border border-line p-4">
-              <div className="font-medium text-ink">{t}</div>
-              <div className="mt-1 text-ink-2">{d}</div>
-            </div>
-          ))}
+      </section>
+
+      {/* Trust statement and a clearly labelled estimate of time saved. */}
+      <section className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <div className="card p-5">
+          <h2 className="text-lg font-semibold tracking-tight text-ink">Trust statement</h2>
+          <ul className="mt-3 space-y-2.5 text-sm">
+            {[
+              ["Not a scorecard of people.", "No performance scores or rankings. Load and blockers are shown so work can be rebalanced, never to rate anyone."],
+              ["Interviews are about work, not people.", "The Chaser only asks about items that are stuck or overdue."],
+              ["Nothing is hidden from the person.", "Each person's page shows exactly what the agents recorded about them."],
+              ["Not on autopilot.", "Agents recommend; a PD or lead approves every write. Lending a person needs the other PD's OK."],
+              ["No money involved.", "Risk is measured in days late, blocked work and effort hours."],
+              ["Fictional data only.", "Every person, client and project in this demo is made up."],
+            ].map(([t, d]) => (
+              <li key={t} className="flex gap-2">
+                <span className="mt-0.5 text-good-ink" aria-hidden>
+                  ✓
+                </span>
+                <span className="text-pretty text-ink-2">
+                  <strong className="font-medium text-ink">{t}</strong> {d}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/people/eng-usman" className="mt-3 inline-block text-xs font-medium text-accent-ink hover:underline">
+            See what was recorded about Usman
+          </Link>
+        </div>
+        <div className="card p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">Time saved per PD</h2>
+            <span className="rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-medium text-warn-ink">Estimate, not measured</span>
+          </div>
+          <p className="mt-1 text-sm text-ink-2">
+            About <strong className="text-ink">{fmtMinutes(savedTotal)}</strong> a week for a PD with {pdProjects} projects, from the assumptions below (minutes a week, by hand, then with
+            PodPilot).
+          </p>
+          <ul className="mt-4 space-y-3">
+            {timeRows.map((r) => (
+              <li key={r.task} className="text-xs">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <span className="text-ink">{r.task}</span>
+                  <span className="tabular text-ink-2">
+                    {r.before} → {r.after} min · <strong className="text-good-ink">saves {r.before - r.after}</strong>
+                  </span>
+                </div>
+                <div className="mt-1 space-y-0.5" aria-hidden>
+                  <div className="h-1.5 rounded-full bg-axis/50" style={{ width: `${(r.before / maxBefore) * 100}%` }} />
+                  <div className="h-1.5 rounded-full bg-good" style={{ width: `${Math.max(2, (r.after / maxBefore) * 100)}%` }} />
+                </div>
+                <div className="mt-0.5 text-ink-2">{r.assumption}</div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

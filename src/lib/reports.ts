@@ -206,3 +206,9 @@ export async function saveReport(r: SavedReport) {
   }
   await (await getDb()).collection<SavedReport>("reports").updateOne({ sessionId: r.sessionId, projectId: r.projectId, weekOf: r.weekOf }, { $set: r }, { upsert: true });
 }
+
+export async function clearReports(sessionId: string): Promise<void> {
+  for (let i = memory.length - 1; i >= 0; i--) if (memory[i].sessionId === sessionId) memory.splice(i, 1);
+  if (!mongoConfigured()) return;
+  await (await getDb()).collection("reports").deleteMany({ sessionId });
+}

@@ -9,11 +9,13 @@ import { allocationPct } from "@/lib/metrics";
 import { Gauge } from "@/components/charts/Gauge";
 import { personCapacity, skillWeight } from "@/lib/math/capacity";
 import { daysBetween } from "@/lib/dates";
+import { latestRun } from "@/lib/data/store";
+import type { AgentEvent } from "@/lib/types";
 
 const COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"];
 
 export default async function PersonPage({ params }: { params: Promise<{ personId: string }> }) {
-  await ensureView();
+  const { session } = await ensureView();
   const { personId } = await params;
   const p = company.people.find((x) => x.id === personId);
   if (!p) notFound();
@@ -37,6 +39,17 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
     return days <= 31 ? "this month" : days < 365 ? `${Math.round(days / 30)} months ago` : `${Math.round(days / 365)} years ago`;
   };
   const pdHref = (projectId: string) => `/pd/${projectOf(projectId).pdId}/projects/${projectId}`;
+  // What the agents recorded about this person: their interviews in the latest run of each PD they
+  // work for (this visitor's run if they made one, otherwise the shared 08:00 run).
+  const pdIds = [...new Set(allocs.map((a) => projectOf(a.projectId).pdId))];
+  const runs = await Promise.all(pdIds.map((pd) => latestRun(`PD:${pd}`, true, session.sessionId).catch(() => null)));
+  const transcript = runs
+    .flatMap((r) => ((r?.events ?? []) as AgentEvent[]).filter((e) => e.type === "message" && String((e.data as { conversationId?: string } | undefined)?.conversationId ?? "").startsWith(`CONV-${p.id}-`)))
+    .map((e) => {
+      const asked = e.message.startsWith("To ");
+      const prefix = asked ? `To ${p.name}: ` : `${p.name}: `;
+      return { who: asked ? "Chaser Agent" : p.name, text: e.message.startsWith(prefix) ? e.message.slice(prefix.length) : e.message };
+    });
 
   return (
     <div className="space-y-6">
@@ -185,6 +198,24 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
             </table>
             {issues.length === 0 && <p className="px-5 pb-5 text-sm text-ink-2">No issues assigned.</p>}
           </div>
+        </Panel>
+        <Panel title="What the agents recorded" subtitle="Everything PodPilot noted about this person beyond the records above." className="xl:col-span-2">
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-2">
+            No performance scores or rankings of people. The Chaser only asks about work items that are stuck or overdue, and everyone can see here exactly what was
+            recorded. All people in this demo are fictional.
+          </p>
+          {transcript.length ? (
+            <ul className="mt-3 space-y-2">
+              {transcript.map((m, i) => (
+                <li key={i} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.who === "Chaser Agent" ? "bg-surface-2 text-ink" : "ml-auto bg-accent-wash text-ink"}`}>
+                  <span className="block text-[11px] text-ink-2">{m.who}</span>
+                  {m.text}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-ink-2">No interviews in the latest runs. The Chaser only messages owners of work that is stuck or overdue.</p>
+          )}
         </Panel>
         <Panel title={reports.length ? `Team (${reports.length} direct reports)` : "Pull requests"}>
           {reports.length ? (

@@ -162,3 +162,11 @@ body {
   :root:where(:not([data-theme="light"])) .card { box-shadow: none; }
 }
 :root[data-theme="dark"] .card { box-shadow: none; }
+
+/* "Start here" guide: the part of the page the current step is about. */
+.guide-target {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 14px;
+  scroll-margin-top: 72px;
+}

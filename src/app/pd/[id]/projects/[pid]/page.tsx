@@ -77,7 +77,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         }
       />
 
-      <section className="card min-w-0 p-5">
+      <section data-guide="forecast" className="card min-w-0 p-5">
         <div className="grid gap-6 lg:grid-cols-[1fr_240px]">
           <div>
             <h2 className="text-[15px] font-semibold text-balance text-ink">

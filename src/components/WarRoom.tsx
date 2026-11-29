@@ -31,6 +31,7 @@ const CURVEBALLS = [
 ];
 
 // v2: runs cached before money and the AVP role were removed are ignored.
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
 const storeKey = (role: string, id: string) => `podpilot.run.v2.${role}.${id}`;
 
 type Status = "idle" | "working" | "done";
@@ -99,6 +100,8 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
   const [liveRun, setLiveRun] = useState(false);
   const [eventText, setEventText] = useState("");
   const [replayed, setReplayed] = useState<string | null>(null);
+  /** Place in the live-run queue while waiting (the previous run stays on screen meanwhile). */
+  const [queue, setQueue] = useState<{ position: number; etaSec: number; slots: number } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const sourceRef = useRef<EventSource | null>(null);
 
@@ -136,19 +139,29 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
 
   function run(curveball?: { preset?: string; text?: string }) {
     sourceRef.current?.close();
-    setEvents([]);
-    setResult(null);
     setError(null);
-    setReplayed(null);
+    setQueue(null);
     setRunning(true);
-    setLiveRun(true);
+    // Keep the last run on screen until the new one actually starts (it may wait in the queue first).
+    let started = false;
     const collected: AgentEvent[] = [];
     const q = new URLSearchParams({ role, id });
     if (curveball?.preset) q.set("curveball", curveball.preset);
     if (curveball?.text) q.set("event", curveball.text);
     const es = new EventSource(`/api/run?${q}`);
     sourceRef.current = es;
+    es.addEventListener("queue", (m) => {
+      const q = JSON.parse((m as MessageEvent).data) as { position: number; etaSec: number; slots: number };
+      setQueue(q.position > 0 ? q : null);
+    });
     es.addEventListener("step", (m) => {
+      if (!started) {
+        started = true;
+        setQueue(null);
+        setResult(null);
+        setReplayed(null);
+        setLiveRun(true);
+      }
       collected.push(JSON.parse((m as MessageEvent).data) as AgentEvent);
       setEvents([...collected]);
     });
@@ -163,12 +176,14 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
     });
     es.addEventListener("failure", (m) => {
       setError(JSON.parse((m as MessageEvent).data).message);
+      setQueue(null);
       setRunning(false);
       es.close();
     });
     es.onerror = () => {
       if (es.readyState === EventSource.CLOSED) return;
       setError("Connection lost (rate limit or network). Try again in a minute.");
+      setQueue(null);
       setRunning(false);
       es.close();
     };
@@ -193,7 +208,7 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
   const shownLanes = LANES.filter((l) => l.name !== "Scenario Agent" || laneState(l.name).mine.length > 0);
 
   return (
-    <section className="card p-5">
+    <section data-guide="war-room" className="card p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Agent War Room</h2>
@@ -203,7 +218,7 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
           </p>
         </div>
         <button onClick={() => run()} disabled={running} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white shadow-sm disabled:opacity-60">
-          {running ? "Agents working…" : result ? "Run again" : "Run the agent team"}
+          {queue ? "Waiting for a slot…" : running ? "Agents working…" : result ? "Run again" : "Run the agent team"}
         </button>
       </header>
 
@@ -237,6 +252,14 @@ export function WarRoom({ role, id, pdName }: { role: "PD"; id: string; pdName?:
         </form>
       </div>
 
+      {queue && (
+        <p role="status" className="mt-3 flex flex-wrap items-center gap-x-2 rounded-lg bg-accent-wash px-3 py-2 text-sm text-accent-ink">
+          <span className="font-medium">
+            You are {ordinal(queue.position)} in line for a live run, about {queue.etaSec} s.
+          </span>
+          <span className="text-xs">Live runs go {queue.slots} at a time to stay within the model&apos;s rate limit; the last run stays on screen meanwhile.</span>
+        </p>
+      )}
       {error && <p className="mt-3 rounded-lg border border-crit px-3 py-2 text-sm text-crit-ink">{error}</p>}
 
       {result?.scenario && (

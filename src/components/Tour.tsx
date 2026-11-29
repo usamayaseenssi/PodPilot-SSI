@@ -46,8 +46,14 @@ export function Tour() {
       setI(0);
       setOpen(true);
     };
+    // The "Start here" guide replaces the tour while it runs.
+    const stop = () => setOpen(false);
     window.addEventListener("podpilot:tour", start);
-    return () => window.removeEventListener("podpilot:tour", start);
+    window.addEventListener("podpilot:guide", stop);
+    return () => {
+      window.removeEventListener("podpilot:tour", start);
+      window.removeEventListener("podpilot:guide", stop);
+    };
   }, []);
 
   const close = () => {

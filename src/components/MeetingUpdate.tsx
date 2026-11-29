@@ -54,7 +54,7 @@ export function MeetingUpdate({ pdId, projects }: { pdId: string; projects: { id
   for (const c of cards ?? []) byProject.set(c.projectId, [...(byProject.get(c.projectId) ?? []), c]);
 
   return (
-    <section className="card p-5">
+    <section data-guide="meeting-form" className="card p-5">
       <header className="mb-3">
         <h2 className="text-[15px] font-semibold text-ink">Client meeting update</h2>
         <p className="mt-0.5 text-xs text-ink-2">
@@ -80,10 +80,10 @@ export function MeetingUpdate({ pdId, projects }: { pdId: string; projects: { id
         />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button onClick={submit} disabled={busy || text.trim().length < 15} className="rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-white shadow-sm disabled:opacity-60">
+        <button data-guide-action="draft" onClick={submit} disabled={busy || text.trim().length < 15} className="rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-white shadow-sm disabled:opacity-60">
           {busy ? "Reading the notes…" : "Draft the update"}
         </button>
-        <button onClick={() => setText(SAMPLE)} className="text-xs text-ink-2 underline">
+        <button data-guide-action="use-sample" onClick={() => setText(SAMPLE)} className="text-xs text-ink-2 underline">
           Use a sample
         </button>
         {error && <span className="text-xs text-crit-ink">{error}</span>}

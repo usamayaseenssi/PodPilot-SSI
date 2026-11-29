@@ -101,7 +101,7 @@ export function LendingInbox({ pdId, names }: { pdId: string; names: Record<stri
   if (list && incoming.length === 0 && outgoing.length === 0) return null;
 
   return (
-    <section id="requests" className="card scroll-mt-6 p-5">
+    <section id="requests" data-guide="lending" className="card scroll-mt-6 p-5">
       <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Lending requests</h2>
@@ -131,7 +131,7 @@ export function LendingInbox({ pdId, names }: { pdId: string; names: Record<stri
             <Options r={r} names={names} />
             {r.status === "open" ? (
               <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={() => answer(r, "approve")} disabled={busy !== null} className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60">
+                <button data-guide-action="approve-loan" onClick={() => answer(r, "approve")} disabled={busy !== null} className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60">
                   {busy === r.id + "approve" ? "Creating Jira ticket…" : `Approve: lend ${names[r.personId]?.split(" ")[0]}`}
                 </button>
                 <button onClick={() => answer(r, "decline")} disabled={busy !== null} className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink disabled:opacity-60">
@@ -187,7 +187,7 @@ function Outcome({ r, names }: { r: Row; names: Record<string, string> }) {
       </p>
     );
   return (
-    <div className="mt-3 rounded-lg bg-good/10 p-3 text-sm">
+    <div data-guide-result="approved" className="mt-3 rounded-lg bg-good/10 p-3 text-sm">
       <p className="font-medium text-good-ink">
         ✓ Approved by {names[r.toPdId]}.{" "}
         {r.outcome?.ticketUrl ? (

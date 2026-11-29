@@ -178,7 +178,7 @@ export function LatestBrief({
   const result = run?.result as RunResult | undefined;
   const changedSince = Object.entries(approvals).filter(() => run !== null);
   return (
-    <section className="card min-w-0 overflow-hidden">
+    <section data-guide="brief" className="card min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-[linear-gradient(90deg,var(--accent-wash),transparent)] px-5 py-3">
         <div className="flex items-center gap-2.5">
           <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-white" aria-hidden="true">

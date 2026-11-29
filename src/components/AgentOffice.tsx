@@ -424,6 +424,7 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
                 setPlayT(0);
                 setPlaying(true);
               }}
+              data-guide-action="replay"
               className="rounded-md border border-line px-2.5 py-1 text-ink hover:bg-surface-2"
             >
               Restart

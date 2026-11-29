@@ -177,12 +177,13 @@ function Card({ card, leadId, onChange }: { card: ChangeCard; leadId: string; on
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {card.state === "sent" && (
-          <button onClick={() => act("accept")} disabled={!!busy} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm disabled:opacity-60">
+          <button data-guide-action="accept" onClick={() => act("accept")} disabled={!!busy} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm disabled:opacity-60">
             {busy === "accept" ? "Planning…" : card.type === "decision" || card.type === "date" ? "Log it" : "Accept and plan"}
           </button>
         )}
         {card.state === "accepted" && (
           <button
+            data-guide-action="approve-tickets"
             onClick={() => act("approve")}
             disabled={!!busy || unassigned > 0}
             title={unassigned ? "Pick a person for every sub-task first" : undefined}
@@ -237,7 +238,7 @@ export function MeetingInbox({ leadId }: { leadId: string }) {
   const done = (cards ?? []).filter((c) => c.state === "in_jira" || c.state === "logged" || c.state === "dismissed");
 
   return (
-    <section id="requests" className="card scroll-mt-6 p-5">
+    <section id="requests" data-guide="requests" className="card scroll-mt-6 p-5">
       <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Requests from client meetings</h2>

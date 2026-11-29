@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from "next/font/google";
 import { Sidebar, type ShellData } from "@/components/shell/Sidebar";
 import { Tour } from "@/components/Tour";
+import { GuidedDemo } from "@/components/GuidedDemo";
+import { ViewingBanner } from "@/components/ViewingBanner";
 import { company } from "@/lib/data/seed";
 import { ensureView } from "@/lib/view";
 import { llmMode, llmProviderName } from "@/lib/llm";
@@ -55,7 +57,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <div className="lg:flex">
           <Sidebar data={shell} />
           <Tour />
+          <GuidedDemo />
           <main className="min-w-0 flex-1">
+            <ViewingBanner
+              demoDate={new Date(`${company.today}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+              pds={shell.pds.map(({ id, name }) => ({ id, name }))}
+              leads={shell.leads.map(({ id, name, projectName }) => ({ id, name, projectName }))}
+            />
             <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
           </main>
         </div>

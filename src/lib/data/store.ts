@@ -160,6 +160,12 @@ export async function saveRun(run: StoredRun): Promise<boolean> {
   }
 }
 
+/** Remove one visitor's on-demand runs (the shared 08:00 runs have no sessionId and stay). */
+export async function deleteSessionRuns(sessionId: string): Promise<void> {
+  if (!mongoConfigured() || !sessionId) return;
+  await (await getDb()).collection("agentRuns").deleteMany({ sessionId });
+}
+
 /** The latest saved run for a scope (result included; the event list only when asked). */
 export async function latestRun(scopeKey: string, withEvents = false, sid?: string): Promise<StoredRun | null> {
   if (!mongoConfigured()) return null;

@@ -106,7 +106,7 @@ function List({ title, items, empty, tone }: { title: string; items: React.React
 export function ReportView({ r, projectName }: { r: ReportData; projectName: string }) {
   const late = r.milestones.find((m) => m.state === "active");
   return (
-    <article className="card min-w-0 space-y-5 p-5" aria-label="Client report preview">
+    <article data-guide="report" className="card min-w-0 space-y-5 p-5" aria-label="Client report preview">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs text-ink-2">Status report for {r.client}</div>

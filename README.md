@@ -13,6 +13,11 @@ Aurora Tech Partners (7 projects, 52 people, 3 PDs), with a fixed demo date of 2
 
 ![PD overview](docs/screenshots/pd-overview.png)
 
+**New here?** Press **Start here** on the landing page: a 7-step guided demo that opens each page,
+highlights what matters and does the action for you (replay the morning run, draft tickets from a
+client note, approve a loan between PDs). It uses saved runs and sample data, so it never waits on
+a model. **Reset my demo**, at the top of every page, clears only your own changes.
+
 ## What it does
 
 | For | What they get |
@@ -85,6 +90,7 @@ forecast updates without changing anyone else's data.
 - Write tools run only after a person approves. Jira writes are idempotent and go to the PPD demo project.
 - Each visitor gets their own session; approvals, cards and lending moves never change shared data.
 - Rate limits on every route that can call a model, plus a daily token cap.
+- Live agent runs queue: at most two at once across all visitors, so the model gateway's rate limit is never exceeded; others see their place in line while the last run replays.
 - No money anywhere: risk is measured in days late, blocked work and effort hours.
 
 ## Accuracy
@@ -117,6 +123,7 @@ everything, copy `.env.example` to `.env` and fill in what you have:
 | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | Real Jira tickets on approval (`npm run seed:jira`) |
 | `GITHUB_API_TOKEN`, `GITHUB_OWNER` | Demo repositories with real pull requests (`npm run seed:github`) |
 | `CRON_SECRET` | The scheduled 08:00 run on Vercel |
+| `LIVE_RUN_CONCURRENCY` | Live agent runs allowed at once (default 2) |
 
 Secrets are read only by server code and `.env*` is git-ignored.
 
@@ -130,6 +137,7 @@ npm run test:extractor # meeting-note typing accuracy (add --live with a model k
 npm run test:meetings  # client meeting to Jira, end to end through the real routes
 npm run test:isolation # a visitor's scenario never changes shared data
 npm run test:lending   # lending between PDs, end to end
+npm run test:queue     # live-run queue: two at a time, first come first served
 npm run eval           # accuracy on randomly generated companies
 npm run lint && npm run build
 ```
