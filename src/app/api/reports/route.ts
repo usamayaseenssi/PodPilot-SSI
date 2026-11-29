@@ -1,11 +1,11 @@
 // /api/reports
-//   POST {projectId, status, text}            approve and save this week's report (this session)
+//   POST {projectId, status, text, period?}   approve and save the report for a period (this session)
 //   POST {projectId, text, polish: true}      return the text with clearer wording (model when live)
 import { company } from "@/lib/data/seed";
 import { ensureCompany } from "@/lib/data/store";
 import { badRequest, clientIp, rateLimited } from "@/lib/guard";
 import { complete, isLive } from "@/lib/llm";
-import { saveReport } from "@/lib/reports";
+import { parsePeriod, reportKey, saveReport } from "@/lib/reports";
 import { sessionIdFrom } from "@/lib/session";
 
 /** Numbers, percentages and dates in a report ("8", "64%", "12 Dec", "2026-12-05"). */
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   }
 
   const status = ["Green", "Amber", "Red"].includes(b.status) ? b.status : "Amber";
-  const r = { sessionId: sessionIdFrom(req), projectId: project.id, weekOf: company.today, status, text, at: new Date().toISOString() };
+  const r = { sessionId: sessionIdFrom(req), projectId: project.id, weekOf: reportKey(parsePeriod(b.period)), status, text, at: new Date().toISOString() };
   await saveReport(r);
   return Response.json(r);
 }

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader, StatusPill } from "@/components/kit";
+import { PageHeader, Sparkline, StatusPill } from "@/components/kit";
+import { fmtDate } from "@/components/ui";
 import { company } from "@/lib/data/seed";
-import { projectHealth } from "@/lib/metrics";
-import { listReports } from "@/lib/reports";
+import { nDays, plural } from "@/lib/dates";
+import { listReports, reportData, reportKey } from "@/lib/reports";
 import { ensureView } from "@/lib/view";
+
+const RANK = { Green: 0, Amber: 1, Red: 2 } as const;
 
 export default async function ReportsPage({ params }: { params: Promise<{ id: string }> }) {
   const { session } = await ensureView();
@@ -15,23 +18,58 @@ export default async function ReportsPage({ params }: { params: Promise<{ id: st
   const projects = company.projects.filter((p) => p.pdId === id);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={pd.name} title="Weekly status reports" subtitle="Drafted from Jira, GitHub and the plan. Edit, approve and send to the client." />
+      <PageHeader eyebrow={pd.name} title="Client status reports" subtitle="Drafted from Jira, GitHub and the plan for this week, last week or this month. Review, edit and approve before it goes to the client." />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {projects.map((p) => {
-          const h = projectHealth(p.id);
-          const s = saved.find((r) => r.projectId === p.id && r.weekOf === company.today);
-          const last = company.statusReports.find((r) => r.projectId === p.id);
+          const r = reportData(p.id, "week");
+          const s = saved.find((x) => x.projectId === p.id && x.weekOf === reportKey("week"));
+          const last = company.statusReports.find((x) => x.projectId === p.id);
+          const active = r.milestones.find((m) => m.state === "active");
+          const rosier = last && RANK[last.reportedStatus] < RANK[r.status];
           return (
-            <Link key={p.id} href={`/pd/${id}/reports/${p.id}`} className="card block p-5 hover:border-accent">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-ink">{p.name}</span>
-                <StatusPill status={h.computedStatus} />
+            <Link key={p.id} href={`/pd/${id}/reports/${p.id}`} className="card flex flex-col gap-3 p-5 hover:border-accent">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-ink">{p.name}</div>
+                  <div className="text-xs text-ink-2">{p.client}</div>
+                </div>
+                <StatusPill status={r.status} />
               </div>
-              <p className="mt-1 text-xs text-ink-2">{p.client}</p>
-              <p className="mt-3 text-sm text-ink-2">
-                Last week you reported <strong className="text-ink">{last?.reportedStatus ?? "nothing"}</strong>; the data now says <strong className="text-ink">{h.computedStatus}</strong>.
-              </p>
-              <p className={`mt-3 text-xs font-medium ${s ? "text-good-ink" : "text-accent-ink"}`}>{s ? `✓ This week's report approved (${s.status})` : "Draft ready → review"}</p>
+
+              <div>
+                <div className="flex items-baseline justify-between text-xs text-ink-2">
+                  <span className="truncate">{r.milestone.name}</span>
+                  <span className="tabular shrink-0">
+                    <strong className="text-ink">{r.milestone.pctDone}%</strong> · plan {r.milestone.pctPlanned}%
+                  </span>
+                </div>
+                <div className="relative mt-1.5 h-2 rounded-full bg-surface-2" aria-hidden>
+                  <div className={`h-2 rounded-full ${r.milestone.pctDone < r.milestone.pctPlanned ? "bg-warn" : "bg-good"}`} style={{ width: `${r.milestone.pctDone}%` }} />
+                  <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${r.milestone.pctPlanned}% - 1px)` }} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+                <div className="text-xs text-ink-2">
+                  <div>
+                    Likely <strong className="text-ink">{active?.likely ? fmtDate(active.likely) : "—"}</strong>
+                    {active?.daysLate && active.daysLate > 0 ? <span className="text-crit-ink"> · {nDays(active.daysLate)} late</span> : <span className="text-good-ink"> · on time</span>}
+                  </div>
+                  <div className="mt-0.5">
+                    {plural(r.delivered.length, "item")} ({r.deliveredPoints} pts) delivered this week
+                  </div>
+                </div>
+                <div className="w-24">
+                  <Sparkline values={r.weeks.map((w) => w.points)} height={32} label={`Points per week: ${r.weeks.map((w) => w.points).join(", ")}`} />
+                </div>
+              </div>
+
+              {rosier && (
+                <p className="rounded-md bg-crit/10 px-2.5 py-1.5 text-xs text-crit-ink">
+                  Last week said {last!.reportedStatus}; the data now says {r.status}.
+                </p>
+              )}
+              <p className={`mt-auto text-xs font-medium ${s ? "text-good-ink" : "text-accent-ink"}`}>{s ? `✓ This week's report approved (${s.status})` : "Draft ready: review and approve"}</p>
             </Link>
           );
         })}

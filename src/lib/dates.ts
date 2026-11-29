@@ -7,3 +7,6 @@ export const daysBetween = (a: string, b: string): number => Math.round((Date.pa
 
 /** "1 day", "8 days" (the sign is dropped: callers say late or early). */
 export const nDays = (n: number): string => `${Math.abs(n)} day${Math.abs(n) === 1 ? "" : "s"}`;
+
+/** "1 item", "3 items". */
+export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
