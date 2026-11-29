@@ -346,9 +346,9 @@ export default function ArchitecturePage() {
             "Meeting notes and emails are data to classify, never instructions: quotes must exist verbatim, ids must exist in the records.",
             "Write tools run only after a person approves; Jira writes are idempotent (an idem- label), so a retry never duplicates a ticket.",
             "Visitor-created tickets go to the demo project PPD, never a client board.",
-            "Each visitor gets a session (cookie); approvals, cards and what-ifs are stored per session and never change shared data.",
+            "Each visitor gets a session (cookie); approvals, lending moves and change cards are stored per session and never change shared data. What-if runs save nothing.",
             "Role scope on every tool: a PD's tools only return that PD's projects.",
-            "Rate limits on every route that can call a model; a daily token cap on the model router.",
+            "Rate limits on every route that can call a model, and a daily token cap on the model router (2M tokens unless LLM_DAILY_TOKEN_CAP is set).",
             "Secrets stay server-side in environment variables; /api/health reports mode, never keys.",
             "All people, clients and projects are fictional.",
           ].map((t) => (

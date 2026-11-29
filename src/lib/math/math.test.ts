@@ -108,3 +108,22 @@ test("optimizer improves a late project and only uses free time", () => {
   assert.ok(plans[0].after < plans[0].before);
   for (const h of plans[0].homeImpact) assert.equal(h.after, h.before);
 });
+
+test("adding scope never lands earlier, and moves the worst case on some project", () => {
+  let moved = false;
+  for (const p of company.projects) {
+    const before = monteCarlo(p.id);
+    for (const extra of [1, 3, 8]) {
+      const after = monteCarlo(p.id, { extraPoints: extra });
+      assert.ok(after.p50Days >= before.p50Days, `${p.id} +${extra}: P50 ${after.p50Days} < ${before.p50Days}`);
+      assert.ok(after.p85Days >= before.p85Days, `${p.id} +${extra}: P85 ${after.p85Days} < ${before.p85Days}`);
+      if (extra === 1 && after.p85Days > before.p85Days) moved = true;
+    }
+  }
+  assert.ok(moved, "one more point moved no project's P85 date");
+});
+
+test("landing dates are real days, not snapped to week boundaries", () => {
+  const p85 = company.projects.map((p) => monteCarlo(p.id).p85Days);
+  assert.ok(p85.some((d) => d % 7 !== 0), `every P85 is a whole number of weeks: ${p85.join(", ")}`);
+});

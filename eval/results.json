@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-11-29T07:03:49.595Z",
+  "ranAt": "2026-11-29T07:19:21.247Z",
   "mode": "simulated",
   "companies": 10,
   "seeds": "1000-1009",
@@ -72,5 +72,5 @@
     "company 1008: missed promise:p5"
   ],
   "falseAlarms": [],
-  "durationMs": 417
+  "durationMs": 396
 }

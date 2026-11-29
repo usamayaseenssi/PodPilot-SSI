@@ -278,14 +278,14 @@ const milestonePlans: MilestonePlan[] = [
   { id: "kite-m1", projectId: "kite", name: "M1 Timesheet capture", start: -60, due: -14, total: 24, done: 24, recent: 4 },
   { id: "kite-m2", projectId: "kite", name: "M2 Approvals workflow", start: -14, due: 21, total: 30, done: 15, recent: 12 },
   { id: "phoenix-m1", projectId: "phoenix", name: "M1 Catalogue service", start: -80, due: -18, total: 30, done: 30, recent: 0 },
-  { id: "phoenix-m2", projectId: "phoenix", name: "M2 Storefront v2", start: -18, due: 12, total: 60, done: 36, recent: 30 },
+  { id: "phoenix-m2", projectId: "phoenix", name: "M2 Storefront v2", start: -18, due: 13, total: 60, done: 36, recent: 30 },
   { id: "vega-m3", projectId: "vega", name: "M3 Sensor ingestion", start: -90, due: -24, total: 60, done: 60, recent: 0 },
   { id: "vega-m4", projectId: "vega", name: "M4 Line-sensor dashboard", start: -24, due: 16, total: 45, done: 27, recent: 22 },
   { id: "lyra-m1", projectId: "lyra", name: "M1 Fleet data model", start: -100, due: -50, total: 30, done: 30, recent: 0 },
   { id: "lyra-m2", projectId: "lyra", name: "M2 Carrier integrations", start: -50, due: -7, total: 30, done: 30, recent: 18 },
   { id: "lyra-m3", projectId: "lyra", name: "M3 Route optimizer", start: -7, due: 35, total: 60, done: 6, recent: 6 },
   { id: "orion-m1", projectId: "orion", name: "M1 Meter data pipeline", start: -60, due: -13, total: 30, done: 30, recent: 6 },
-  { id: "orion-m2", projectId: "orion", name: "M2 Grid telemetry API", start: -13, due: 10, total: 40, done: 26, recent: 22 },
+  { id: "orion-m2", projectId: "orion", name: "M2 Grid telemetry API", start: -13, due: 11, total: 40, done: 26, recent: 22 },
 ];
 
 // Baselines: due dates agreed at kickoff. Lyra's M2 was re-planned once (delivered a week after its baseline).

@@ -6,6 +6,17 @@ import { activeMilestone } from "./milestone";
 import type { Issue, Milestone } from "../types";
 
 /** Small seeded PRNG (mulberry32), so a page shows the same forecast on every load. */
+/** An independent stream for simulated path `s` (mulberry32 on a mixed seed): cheap, deterministic. */
+function pathRng(base: number, s: number) {
+  let a = (base ^ Math.imul(s + 1, 0x9e3779b1)) | 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export function rng(seed: string) {
   let h = 1779033703 ^ seed.length;
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
@@ -101,32 +112,32 @@ function simulate(projectId: string, m: Milestone, asOf: string, sims: number, c
   if (late > items.length * 0.25) reasons.push(`${late} open items were added after the baseline`);
   if (samples.every((x) => x === 0)) samples = [1];
 
-  const r = rng(`${projectId}|${m.id}|${asOf}|${capacityFactor}`);
+  // Each simulated path has its own seeded stream of weekly draws, so a what-if with more scope
+  // replays exactly the same weeks on every path; it can only finish the same day or later.
+  const base = Math.floor(rng(`${projectId}|${m.id}|${asOf}|${capacityFactor}`)() * 4294967296) | 0;
   const weeks: number[] = [];
+  const days: number[] = [];
   const counts = new Map<number, number>();
   for (let s = 0; s < sims; s++) {
+    const r = pathRng(base, s);
     let left = remaining;
     let w = 0;
+    let day = 0;
     while (left > 0 && w < 104) {
-      left -= samples[Math.floor(r() * samples.length)];
+      const x = samples[Math.floor(r() * samples.length)];
+      // The finishing week: the day within it is the share of that week's pace still needed.
+      if (x > 0 && left - x <= 0) day = w * 7 + Math.max(1, Math.round((7 * left) / x));
+      left -= x;
       w++;
     }
+    if (left > 0) day = w * 7; // capped at two years
     weeks.push(w);
+    days.push(day);
     counts.set(w, (counts.get(w) ?? 0) + 1);
   }
-  weeks.sort((a, b) => a - b);
-  // Convert weeks to days within the last week: the expected backlog still open when that week
-  // starts, as a share of the week's pace (monotonic in `remaining`, so more scope never lands
-  // earlier -- a modulo-based version of this used to wobble when comparing two scope sizes).
-  const mean = samples.reduce((a, b) => a + b, 0) / samples.length || 1;
-  const toDays = (w: number) => {
-    if (remaining <= 0) return 0;
-    const leftoverEnteringLastWeek = remaining - (w - 1) * mean;
-    const frac = Math.max(0, Math.min(1, leftoverEnteringLastWeek / mean));
-    return Math.max(1, Math.round((w - 1) * 7 + frac * 7));
-  };
-  const p50Days = toDays(percentile(weeks, 0.5));
-  const p85Days = Math.max(p50Days, toDays(percentile(weeks, 0.85)));
+  days.sort((a, b) => a - b);
+  const p50Days = percentile(days, 0.5);
+  const p85Days = Math.max(p50Days, percentile(days, 0.85));
   const level = reasons.length === 0 ? "high" : reasons.length === 1 ? "medium" : "low";
   return {
     milestoneId: m.id,
