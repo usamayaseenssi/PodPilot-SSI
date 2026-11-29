@@ -416,11 +416,32 @@ enrichIssues();
 const vegaWaits = [1.2, 2.0, 2.8, 3.1, 3.3, 3.5, 3.9, 4.4, 5.0, 6.1];
 const vegaReviewers = ["eng-hamza", "p-17", "eng-hamza", "eng-hamza", "p-18", "eng-hamza", "eng-hamza", "p-19", "eng-hamza", "eng-hamza"];
 
+/** Pull request titles that read like real work on each project (fictional). */
+const PR_TITLES: Record<string, string[]> = {
+  vega: [
+    "Line-sensor dashboard: date range filter",
+    "Chart tooltips for sensor readings",
+    "Loading and empty states for widgets",
+    "Export a chart as an image",
+    "Alert thresholds per production line",
+    "Widget layout saved per user",
+    "Downsample readings for long ranges",
+    "Shift summary panel",
+    "Dark theme for the control-room screen",
+    "Accessibility pass on dashboard widgets",
+  ],
+  atlas: ["Account settings page with fewer steps", "Stop duplicate records in account sync", "SSO callback for business accounts", "Integration tests for portal APIs"],
+  nova: ["HL7 parser for lab results", "Consent screen with compliance wording", "Patient lookup pagination", "SAML login for clinic staff"],
+  phoenix: ["Storefront product listing grid", "Order export to CSV", "Store sandbox integration tests", "Checkout address validation"],
+  lyra: ["Distance matrix cache for the optimizer", "Cluster delivery stops by area", "Route summary view", "Carrier status sync endpoint"],
+  orion: ["Batch telemetry ingest", "Flag anomalous meter readings", "Rate limits on the telemetry API", "Backfill missed meter readings"],
+};
+
 export const pullRequests: PullRequest[] = [
   ...vegaWaits.map((w, i) => ({
     id: `PR-vega-${80 + i}`,
     projectId: "vega",
-    title: `Dashboard widget ${i + 1}`,
+    title: PR_TITLES.vega[i] ?? `Dashboard change ${i + 1}`,
     authorId: ["p-17", "p-18", "p-19", "eng-usman"][i % 4],
     reviewerId: vegaReviewers[i],
     reviewWaitDays: w,
@@ -431,7 +452,7 @@ export const pullRequests: PullRequest[] = [
       return {
         id: `PR-${projectId}-${40 + i}`,
         projectId,
-        title: `Feature branch ${i + 1}`,
+        title: PR_TITLES[projectId]?.[i] ?? `Change ${i + 1}`,
         authorId: team[i % team.length],
         reviewerId: team[(i + 1) % team.length],
         reviewWaitDays: [0.6, 0.9, 1.3, 0.8][(i + pi) % 4],
