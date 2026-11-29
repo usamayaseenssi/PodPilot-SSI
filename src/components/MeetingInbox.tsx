@@ -99,12 +99,36 @@ function SubTaskRow({ s, card, leadId, onChange }: { s: SubTaskDraft; card: Chan
   );
 }
 
+const VERDICT = {
+  fits: { label: "Fits the forecast", tone: "text-good-ink", note: "at or after the 85% date" },
+  tight: { label: "Tight", tone: "text-warn-ink", note: "between the likely and the 85% date" },
+  at_risk: { label: "At risk", tone: "text-crit-ink", note: "before the likely date" },
+} as const;
+
+/** A new agreed date next to the Monte Carlo landing range, so the lead sees if it's realistic. */
+export function DateCheck({ card }: { card: ChangeCard }) {
+  const c = card.dateCheck;
+  if (!card.newDate) return null;
+  if (!c) return <p className="mt-2 text-sm text-ink">New date agreed: {fmtDate(card.newDate)}</p>;
+  const v = VERDICT[c.verdict];
+  return (
+    <p className="mt-2 text-sm text-ink">
+      {c.milestoneName}: due {fmtDate(c.currentDue)} → <strong className="font-semibold">{fmtDate(card.newDate)}</strong>.{" "}
+      <span className={`font-medium ${v.tone}`}>{v.label}</span>
+      <span className="text-xs text-ink-2">
+        {" "}
+        ({v.note}; forecast {fmtDate(c.p50)}–{fmtDate(c.p85)})
+      </span>
+    </p>
+  );
+}
+
 function Card({ card, leadId, onChange }: { card: ChangeCard; leadId: string; onChange: (c: ChangeCard) => void }) {
-  const [busy, setBusy] = useState<"" | "accept" | "approve">("");
+  const [busy, setBusy] = useState<"" | "accept" | "approve" | "dismiss">("");
   const [err, setErr] = useState("");
   const unassigned = card.subtasks?.filter((s) => !s.personId).length ?? 0;
 
-  async function act(kind: "accept" | "approve") {
+  async function act(kind: "accept" | "approve" | "dismiss") {
     setBusy(kind);
     setErr("");
     const r = await post(`/api/meetings/${kind}`, { cardId: card.id, leadId });
@@ -141,7 +165,7 @@ function Card({ card, leadId, onChange }: { card: ChangeCard; leadId: string; on
           </div>
         </div>
       )}
-      {card.newDate && <p className="mt-2 text-sm text-ink">New date agreed: {fmtDate(card.newDate)}</p>}
+      {card.newDate && <DateCheck card={card} />}
 
       {card.subtasks && (
         <ul className="mt-3 space-y-2">
@@ -168,8 +192,14 @@ function Card({ card, leadId, onChange }: { card: ChangeCard; leadId: string; on
           </button>
         )}
         {card.state === "accepted" && unassigned > 0 && <span className="text-xs text-crit-ink">{unassigned} sub-task needs a person</span>}
+        {(card.state === "sent" || card.state === "accepted") && (
+          <button onClick={() => act("dismiss")} disabled={!!busy} className="rounded-lg px-2.5 py-1.5 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-60">
+            {busy === "dismiss" ? "Dismissing…" : "Dismiss"}
+          </button>
+        )}
         {card.state === "in_jira" && <span className="text-xs font-medium text-good-ink">In Jira</span>}
         {card.state === "logged" && <span className="text-xs text-ink-2">Logged</span>}
+        {card.state === "dismissed" && <span className="text-xs text-ink-2">Dismissed{card.dismissReason ? `: ${card.dismissReason}` : ""}</span>}
         {err && <span className="text-xs text-crit-ink">{err}</span>}
       </div>
     </li>
@@ -204,7 +234,7 @@ export function MeetingInbox({ leadId }: { leadId: string }) {
   }
 
   const open = (cards ?? []).filter((c) => c.state === "sent" || c.state === "accepted");
-  const done = (cards ?? []).filter((c) => c.state === "in_jira" || c.state === "logged");
+  const done = (cards ?? []).filter((c) => c.state === "in_jira" || c.state === "logged" || c.state === "dismissed");
 
   return (
     <section id="requests" className="card scroll-mt-6 p-5">

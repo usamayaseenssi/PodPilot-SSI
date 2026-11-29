@@ -54,9 +54,17 @@ export function parseDateMention(text: string): string | undefined {
   const m = /\b(\d{1,2}) (Nov|Dec|Jan)\b/i.exec(text);
   if (!m) return undefined;
   const month = MONTHS[m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()];
-  const year = month === 0 ? company.today.slice(0, 4) : company.today.slice(0, 4);
-  return new Date(Date.UTC(Number(year) + (month === 0 && Number(company.today.slice(5, 7)) >= 10 ? 1 : 0), month, Number(m[1]))).toISOString().slice(0, 10);
+  // A January date mentioned in Oct-Dec means next January.
+  const year = Number(company.today.slice(0, 4)) + (month === 0 && Number(company.today.slice(5, 7)) >= 10 ? 1 : 0);
+  return new Date(Date.UTC(year, month, Number(m[1]))).toISOString().slice(0, 10);
 }
+
+/** A sentence that announces a date moving (not one that merely mentions a date, like "before 12 Dec"). */
+const isDateChange = (sentence: string) =>
+  /\d{1,2} (nov|dec|jan)\b/i.test(sentence) && /\b(moves?|moved|deadline|due date|release date|postponed?|pushed|delayed|brought forward)\b/i.test(sentence);
+
+/** Skills someone on record actually has; a model-invented skill name would match nobody. */
+const knownSkill = (skill: string) => company.people.some((p) => p.skillRows?.some((r) => r.skill === skill));
 
 /** Deterministic reader: no model, no network, always available. This is what simulated mode uses. */
 export function ruleBasedExtract(projectId: string, notesText: string): ExtractedItem[] {
@@ -68,7 +76,7 @@ export function ruleBasedExtract(projectId: string, notesText: string): Extracte
     else if (/\b(rework(ed)?|redo(ne)?|rejected)\b/.test(s)) type = "rework";
     else if (/\b(change|modify|update|include)\b/.test(s)) type = "change";
     else if (/\b(asked for|wants?|would like|requested)\b/.test(s)) type = "feature";
-    else if (/\d{1,2} (nov|dec|jan)\b/.test(s) && /\b(moves?|deadline|due date|release date)\b/.test(s)) type = "date";
+    else if (isDateChange(sentence)) type = "date";
     if (!type) continue; // no actionable signal: not every sentence is a request (prose, context, pure commitments)
     out.push({
       type,
@@ -117,7 +125,11 @@ Existing Jira issues in ${project.name}: ${existing.slice(0, 40).join("; ") || "
       if (!r.success) continue;
       // The quote must be real: a literal substring of the notes, not something the model made up.
       if (!notesText.includes(r.data.quote)) continue;
+      // A "date" item must really announce a date change, and not just restate a request another item
+      // already covers (e.g. "a store locator page before 12 Dec" is a feature, not a new agreed date).
+      if (r.data.type === "date" && (!isDateChange(r.data.quote) || parsed.items.some((o) => o !== raw && (o as { quote?: string; type?: string }).quote === r.data.quote && (o as { type?: string }).type !== "date"))) continue;
       const keys = r.data.linkedIssueKeys.filter((k) => company.issues.some((i) => i.jira?.key === k));
+      const skill = knownSkill(r.data.skill.toLowerCase()) ? r.data.skill.toLowerCase() : guessSkill(r.data.quote, projectId);
       items.push({
         type: r.data.type,
         summary: r.data.summary,
@@ -125,7 +137,7 @@ Existing Jira issues in ${project.name}: ${existing.slice(0, 40).join("; ") || "
         linkedIssueKeys: keys,
         mostLikelyHours: r.data.type === "date" || r.data.type === "decision" ? 0 : r.data.hours || HOURS_BY_TYPE[r.data.type],
         complexity: r.data.complexity,
-        skill: r.data.skill,
+        skill,
       });
     }
     return items.length ? items : null;

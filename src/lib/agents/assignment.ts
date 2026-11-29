@@ -29,9 +29,20 @@ async function modelPick(skill: string, candidates: Candidate[]): Promise<{ pers
   }
 }
 
+/** People allocated to the project (engineers and QA, the same roles ranking considers), as manual-pick options. */
+export function teamFallback(projectId: string, skill: string): NonNullable<SubTaskDraft["candidates"]> {
+  const ids = new Set(company.allocations.filter((a) => a.projectId === projectId).map((a) => a.personId));
+  return company.people
+    .filter((p) => ids.has(p.id) && !["PD", "PM", "Account Manager", "Designer"].includes(p.role))
+    .map((p) => ({ personId: p.id, name: p.name, score: 0, blocked: `no ${skill} on record` }));
+}
+
 export async function assignSubtask(sub: SubTaskDraft, projectId: string): Promise<SubTaskDraft & { source: "model" | "rules" }> {
   const ranked = rankCandidates({ projectId, skill: sub.skill, hours: { p50: sub.hoursP50, p85: sub.hoursP85 }, limit: 5 });
-  const candidateList = ranked.map((c) => ({ personId: c.personId, name: c.name, score: c.score, blocked: c.blocked }));
+  const candidateList: NonNullable<SubTaskDraft["candidates"]> = ranked.map((c) => ({ personId: c.personId, name: c.name, score: c.score, blocked: c.blocked }));
+  // Nobody on record has the skill at all: still give the lead the project's own team to pick from,
+  // so a card can never get stuck with an empty picker.
+  if (!candidateList.length) candidateList.push(...teamFallback(projectId, sub.skill));
   const candidates = ranked.filter((c) => !c.blocked);
   if (!candidates.length) {
     // Nobody fully meets the bar right now (everyone capable is overloaded, on leave, or under-skilled).

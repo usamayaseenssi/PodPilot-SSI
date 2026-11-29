@@ -5,7 +5,7 @@
 import { ensureCompany } from "@/lib/data/store";
 import { planSubtasks } from "@/lib/agents/planner";
 import { assignSubtask } from "@/lib/agents/assignment";
-import { badRequest } from "@/lib/guard";
+import { badRequest, clientIp, rateLimited } from "@/lib/guard";
 import { getChangeCard, saveChangeCard } from "@/lib/meetings";
 import { sessionIdFrom } from "@/lib/session";
 import type { ExtractedItem } from "@/lib/agents/decisionExtractor";
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
   if (!card) return badRequest("Unknown card");
   if (card.leadId !== body?.leadId) return badRequest("Only this card's lead can act on it", 403);
   if (card.state !== "sent") return badRequest(`This card is already ${card.state}`, 409);
+  if (await rateLimited(`meetings-accept:${clientIp(req)}`, 15, 60_000)) return badRequest("Too many requests; try again in a minute.", 429);
 
   if (card.type === "decision" || card.type === "date") {
     const updated = { ...card, state: "logged" as const, updatedAt: new Date().toISOString() };

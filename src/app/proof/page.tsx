@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { KpiCard, PageHeader, Panel } from "@/components/kit";
 import { PipelineDiagram } from "@/components/PipelineDiagram";
 import { latestEval, recentRuns } from "@/lib/data/store";
@@ -159,7 +160,15 @@ export default async function ProofPage() {
         </p>
       </Panel>
 
-      <Panel title="Architecture" subtitle="A LangGraph StateGraph; numbers are computed in code, the model reasons about them">
+      <Panel
+        title="Architecture"
+        subtitle="A LangGraph StateGraph; numbers are computed in code, the model reasons about them"
+        action={
+          <Link href="/architecture" className="shrink-0 text-sm font-medium text-accent-ink hover:underline">
+            Full architecture
+          </Link>
+        }
+      >
         <PipelineDiagram />
         <pre className="mt-4 overflow-x-auto rounded-lg bg-surface-2 p-3 text-[11px] text-ink-2">{mermaid}</pre>
       </Panel>

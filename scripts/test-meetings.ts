@@ -7,6 +7,7 @@ import { POST as ACCEPT } from "../src/app/api/meetings/accept/route";
 import { POST as STORY } from "../src/app/api/meetings/story/route";
 import { POST as ASSIGN } from "../src/app/api/meetings/assign/route";
 import { POST as APPROVE } from "../src/app/api/meetings/approve/route";
+import { POST as DISMISS } from "../src/app/api/meetings/dismiss/route";
 import { closeDb } from "../src/lib/data/store";
 import type { ChangeCard } from "../src/lib/types";
 
@@ -65,7 +66,29 @@ const ok = (label: string, cond: boolean, extra = "") => console.log(`${cond ? "
   const storyCard = (await story.json()) as ChangeCard;
   ok("lead's own story is accepted straight away", story.status === 200 && storyCard.state === "accepted" && !!storyCard.subtasks?.length);
 
-  // 8. Reset clears this session only.
+  // 8. Assign only accepts someone ranked or on the project team (not a made-up id, not a PD).
+  const sub0 = storyCard.subtasks![0];
+  const bogus = await ASSIGN(req("/api/meetings/assign", "POST", { cardId: storyCard.id, leadId: feature.leadId, subtaskId: sub0.id, personId: "nobody" }));
+  const pd = await ASSIGN(req("/api/meetings/assign", "POST", { cardId: storyCard.id, leadId: feature.leadId, subtaskId: sub0.id, personId: "pd-ayesha" }));
+  ok("assign rejects an unknown person and a PD", bogus.status === 400 && pd.status === 400);
+  ok("every sub-task offers someone to pick", storyCard.subtasks!.every((s) => (s.candidates?.length ?? 0) > 0));
+
+  // 9. The lead can dismiss a card; it can't be acted on afterwards.
+  const change = cards.find((c) => c.type === "change")!;
+  const dis = await DISMISS(req("/api/meetings/dismiss", "POST", { cardId: change.id, leadId: change.leadId, reason: "Already in the backlog" }));
+  const disCard = (await dis.json()) as ChangeCard;
+  const afterDis = await ACCEPT(req("/api/meetings/accept", "POST", { cardId: change.id, leadId: change.leadId }));
+  ok("lead can dismiss a card, and it stays dismissed", disCard.state === "dismissed" && disCard.dismissReason === "Already in the backlog" && afterDis.status === 409);
+
+  // 10. A date change is checked against the forecast.
+  const kite = await POST(req("/api/meetings", "POST", { pdId: "pd-daniel", projectId: "kite", text: "Aurora ops confirmed the approvals workflow release moves to 18 Dec." }));
+  const kiteCards = (await kite.json()) as ChangeCard[];
+  const dc = kiteCards.find((c) => c.type === "date");
+  ok("date change checked against the forecast", !!dc?.newDate && dc.newDate.endsWith("-12-18") && !!dc.dateCheck?.verdict, `(${dc?.dateCheck?.verdict}, P85 ${dc?.dateCheck?.p85})`);
+  const fake = await POST(req("/api/meetings", "POST", { pdId: "pd-ayesha", projectId: "kite", text: "Aurora ops confirmed the approvals workflow release moves to 18 Dec." }));
+  ok("only the project's PD can draft its update", fake.status === 403);
+
+  // 11. Reset clears this session only.
   await DELETE(req("/api/meetings", "DELETE"));
   const afterReset = await GET(req(`/api/meetings?leadId=${feature.leadId}`));
   ok("reset clears this session's cards", (await afterReset.json()).length === 0);

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// The architecture, checks and accuracy results now live on the Proof page.
+// Kept for old links: the system and workflow write-up lives on the Architecture page.
 export default function HowItWorks() {
-  redirect("/proof");
+  redirect("/architecture");
 }

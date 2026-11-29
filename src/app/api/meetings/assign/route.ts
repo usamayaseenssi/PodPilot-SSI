@@ -3,8 +3,8 @@
 // enforced here: a human who knowingly picks someone over 100% is allowed to, and the ticket created
 // afterwards says so.
 import { ensureCompany } from "@/lib/data/store";
-import { reassignSubtask } from "@/lib/agents/assignment";
-import { badRequest } from "@/lib/guard";
+import { reassignSubtask, teamFallback } from "@/lib/agents/assignment";
+import { badRequest, clientIp, rateLimited } from "@/lib/guard";
 import { getChangeCard, saveChangeCard } from "@/lib/meetings";
 import { sessionIdFrom } from "@/lib/session";
 
@@ -19,6 +19,12 @@ export async function POST(req: Request) {
   const personId = String(body?.personId ?? "");
   const idx = card.subtasks.findIndex((s) => s.id === body?.subtaskId);
   if (idx < 0) return badRequest("Unknown sub-task");
+
+  const sub = card.subtasks[idx];
+  // Only someone the Assignment agent ranked, or someone on this project's team, can be picked.
+  const allowed = [...(sub.candidates ?? []), ...teamFallback(card.projectId, sub.skill)];
+  if (!allowed.some((c) => c.personId === personId)) return badRequest("Pick someone from the suggested list or the project team.");
+  if (await rateLimited(`meetings-assign:${clientIp(req)}`, 30, 60_000)) return badRequest("Too many changes; try again in a minute.", 429);
 
   const subtasks = [...card.subtasks];
   subtasks[idx] = reassignSubtask(subtasks[idx], card.projectId, personId);

@@ -4,6 +4,7 @@
 // it is sent, then follow it to the lead's inbox and into Jira.
 import { useCallback, useEffect, useState } from "react";
 import { fmtDate } from "@/components/ui";
+import { DateCheck } from "@/components/MeetingInbox";
 import type { ChangeCard } from "@/lib/types";
 
 const TYPE_LABEL: Record<ChangeCard["type"], string> = { feature: "New feature", change: "Change", rework: "Rework", date: "Date change", decision: "Decision" };
@@ -111,7 +112,7 @@ export function MeetingUpdate({ pdId, projects }: { pdId: string; projects: { id
                         {c.impact.peopleAffected.length ? ` · affects ${c.impact.peopleAffected.slice(0, 3).join(", ")}${c.impact.peopleAffected.length > 3 ? "…" : ""}` : ""}
                       </p>
                     )}
-                    {c.newDate && <p className="mt-1 text-xs text-ink-2">New date: {fmtDate(c.newDate)}</p>}
+                    {c.newDate && <DateCheck card={c} />}
                     {c.state === "in_jira" && c.subtasks && (
                       <p className="mt-1 flex flex-wrap gap-2 text-xs">
                         {c.subtasks.map((s) =>

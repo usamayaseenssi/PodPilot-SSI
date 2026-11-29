@@ -1,7 +1,16 @@
-// Checks the Decision Extractor's rule-based reader against a labelled set of real meeting
-// sentences (type accuracy; see PODPILOT_V2_PLAN.html section 11d).  npx tsx scripts/test-extractor.ts
+// Checks the Decision Extractor against a labelled set of real meeting sentences (type accuracy; see
+// PODPILOT_V2_PLAN.html section 11d).
+//   rules:  npx tsx scripts/test-extractor.ts
+//   model:  npx tsx --env-file=.env scripts/test-extractor.ts --live   (falls back to rules per note if the model fails)
 import { company } from "../src/lib/data/seed";
-import { ruleBasedExtract } from "../src/lib/agents/decisionExtractor";
+import { extractItems, ruleBasedExtract } from "../src/lib/agents/decisionExtractor";
+import { isLive } from "../src/lib/llm";
+
+const live = process.argv.includes("--live");
+if (live && !isLive()) {
+  console.log("--live needs a model key in .env");
+  process.exit(1);
+}
 
 type Case = { note: string; expect: { type: string; contains: string }[] };
 
@@ -28,13 +37,14 @@ const cases: Case[] = [
   ] },
 ];
 
+(async () => {
 let total = 0;
 let correct = 0;
 let falsePositives = 0;
 for (const c of cases) {
   const note = company.meetingNotes.find((n) => n.id === c.note)!;
-  const items = ruleBasedExtract(note.projectId, note.text);
-  console.log(`\n${c.note} (${items.length} items found, ${c.expect.length} expected):`);
+  const { items, source } = live ? await extractItems(note.text, note.projectId) : { items: ruleBasedExtract(note.projectId, note.text), source: "rules" };
+  console.log(`\n${c.note} via ${source} (${items.length} items found, ${c.expect.length} expected):`);
   for (const it of items) console.log(`  [${it.type}] ${it.summary}`);
   for (const e of c.expect) {
     total++;
@@ -44,5 +54,7 @@ for (const c of cases) {
   }
   falsePositives += Math.max(0, items.length - c.expect.length);
 }
-console.log(`\n${correct}/${total} correct (${Math.round((correct / total) * 100)}%), ${falsePositives} unexpected items`);
-if (correct < total) process.exit(1);
+console.log(`
+${live ? "model" : "rules"}: ${correct}/${total} correct (${Math.round((correct / total) * 100)}%), ${falsePositives} unexpected items`);
+if (!live && correct < total) process.exit(1);
+})();

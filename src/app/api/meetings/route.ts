@@ -8,7 +8,7 @@ import { company } from "@/lib/data/seed";
 import { ensureCompany } from "@/lib/data/store";
 import { extractItems, parseDateMention } from "@/lib/agents/decisionExtractor";
 import { badRequest, clientIp, rateLimited } from "@/lib/guard";
-import { guessMilestone, hoursToPoints, impactOf, leadOf, listChangeCards, clearMeetings, saveChangeCard } from "@/lib/meetings";
+import { checkNewDate, guessMilestone, hoursToPoints, impactOf, leadOf, listChangeCards, clearMeetings, saveChangeCard } from "@/lib/meetings";
 import { sessionIdFrom } from "@/lib/session";
 import type { ChangeCard } from "@/lib/types";
 
@@ -59,7 +59,8 @@ export async function POST(req: Request) {
     };
     if (item.type === "date") {
       const m = guessMilestone(project.id);
-      return { ...base, milestoneId: m?.id, newDate: parseDateMention(item.quote) };
+      const newDate = parseDateMention(item.quote);
+      return { ...base, milestoneId: m?.id, newDate, dateCheck: newDate ? checkNewDate(project.id, newDate) : undefined };
     }
     if (item.type === "decision") return base;
     const points = hoursToPoints(item.mostLikelyHours, project.id);

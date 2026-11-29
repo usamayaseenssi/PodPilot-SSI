@@ -6,7 +6,7 @@ import { ensureCompany } from "@/lib/data/store";
 import { teamLeads } from "@/lib/lead";
 import { planSubtasks } from "@/lib/agents/planner";
 import { assignSubtask } from "@/lib/agents/assignment";
-import { badRequest } from "@/lib/guard";
+import { badRequest, clientIp, rateLimited } from "@/lib/guard";
 import { hoursToPoints, impactOf, saveChangeCard } from "@/lib/meetings";
 import { sessionIdFrom } from "@/lib/session";
 import type { ChangeCard } from "@/lib/types";
@@ -28,6 +28,7 @@ export async function POST(req: Request) {
   if (!entry) return badRequest("Unknown lead");
   const title = typeof body?.title === "string" ? body.title.slice(0, 200).trim() : "";
   if (title.length < 5) return badRequest("Give the story a title.");
+  if (await rateLimited(`meetings-story:${clientIp(req)}`, 8, 60_000)) return badRequest("Too many stories; try again in a minute.", 429);
   const hours = Number.isFinite(body?.hours) && body.hours > 0 ? Math.min(120, Number(body.hours)) : 16;
   const complexity = Number.isFinite(body?.complexity) ? Math.max(1, Math.min(5, Math.round(Number(body.complexity)))) : 3;
   const projectId = entry.project.id;

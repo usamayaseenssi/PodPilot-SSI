@@ -87,6 +87,7 @@ const ICONS = {
   report: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
   proof: "M9 12l2 2 4-4M12 22a10 10 0 100-20 10 10 0 000 20z",
   meetings: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM8 9h8M8 13h5",
+  architecture: "M4 4h6v5H4zM14 4h6v5h-6zM9 15h6v5H9zM7 9v3h10V9M12 12v3",
 };
 
 function NavItem({ href, label, icon, active, badge }: { href: string; label: string; icon: string; active: boolean; badge?: ReactNode }) {
@@ -216,7 +217,8 @@ export function Sidebar({ data }: { data: ShellData }) {
       )}
 
       <div className="mt-auto space-y-2 pt-6">
-        <NavItem href="/proof" label="Proof & how it works" icon={ICONS.proof} active={path === "/proof"} />
+        <NavItem href="/architecture" label="Architecture" icon={ICONS.architecture} active={path === "/architecture"} />
+        <NavItem href="/proof" label="Proof & accuracy" icon={ICONS.proof} active={path === "/proof"} />
         <button onClick={() => window.dispatchEvent(new Event("podpilot:tour"))} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
           <Icon d={ICONS.help} />
           Take the tour

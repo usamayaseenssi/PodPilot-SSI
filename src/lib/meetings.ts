@@ -75,3 +75,13 @@ export function impactOf(projectId: string, points: number): ChangeImpact {
 export function guessMilestone(projectId: string) {
   return activeMilestone(projectId);
 }
+
+/** A new agreed date, checked against the forecast: at or after P85 fits, between P50 and P85 is
+ * tight (about a coin flip to 85% likely), before P50 is at risk (less likely than not). */
+export function checkNewDate(projectId: string, newDate: string): NonNullable<ChangeCard["dateCheck"]> | undefined {
+  const m = activeMilestone(projectId);
+  if (!m) return undefined;
+  const f = monteCarlo(projectId);
+  const verdict = newDate >= f.p85Date ? "fits" : newDate >= f.p50Date ? "tight" : "at_risk";
+  return { milestoneName: m.name, currentDue: m.dueDate, p50: f.p50Date, p85: f.p85Date, verdict };
+}

@@ -17,11 +17,16 @@ function Step({ name, note }: { name: string; note: string }) {
   );
 }
 
-const Arrow = () => <div className="self-center text-ink-2" aria-hidden>→</div>;
+const Arrow = () => (
+  <div className="self-center text-ink-2" aria-hidden>
+    <span className="xl:hidden">↓</span>
+    <span className="hidden xl:inline">→</span>
+  </div>
+);
 
 export function PipelineDiagram() {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4 lg:flex-row lg:items-stretch">
+    <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4 xl:flex-row xl:items-stretch [&>*]:min-w-0">
       <Step name="Orchestrator" note="plans scope; Scenario agent applies curveballs" />
       <Arrow />
       <div className="rounded-lg border border-dashed border-axis p-2">
@@ -41,7 +46,7 @@ export function PipelineDiagram() {
       <Arrow />
       <Step name="Evidence Critic" note="rejects → analyst re-checks (≤2 rounds)" />
       <Arrow />
-      <Step name="Risk Correlator" note="links signals, prices $ at risk" />
+      <Step name="Risk Correlator" note="joins signals into project risks" />
       <Arrow />
       <Step name="Action Planner" note="owners + what-if staffing" />
       <Arrow />

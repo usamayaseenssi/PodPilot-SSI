@@ -278,6 +278,10 @@ export interface ChangeCard {
   /** For "date": the milestone and the new date agreed. */
   milestoneId?: string;
   newDate?: string;
+  /** For "date": the new date checked against the Monte Carlo landing range for that milestone. */
+  dateCheck?: { milestoneName: string; currentDue: string; p50: string; p85: string; verdict: "fits" | "tight" | "at_risk" };
+  /** Why the lead dismissed it, if they said. */
+  dismissReason?: string;
   impact?: ChangeImpact;
   /** For feature / change / rework: what the Planner needs to size the work (set at extraction). */
   mostLikelyHours?: number;
