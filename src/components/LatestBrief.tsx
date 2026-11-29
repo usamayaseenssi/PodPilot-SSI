@@ -189,8 +189,8 @@ export function LatestBrief({
           <div>
             <h2 className="text-[15px] font-semibold text-ink">Today&apos;s brief from the agent team</h2>
             <p className="text-xs text-ink-2">
-              {run ? `${run.trigger === "scheduled" ? "Scheduled run" : "Run on demand"} · ${timeFmt(run.at)} PKT · ${run.mode === "live" ? "live model" : "simulated"}` : "No run yet"} · runs
-              automatically every day at 08:00 PKT
+              {run ? `${run.trigger === "scheduled" ? "Saved morning run" : "Your run"} · ${timeFmt(run.at)} PKT · ${run.mode === "live" ? "live model" : "simulated"}` : "No run yet"} · Run
+              again any time for a fresh brief
             </p>
           </div>
         </div>
@@ -200,7 +200,7 @@ export function LatestBrief({
       </div>
 
       {!run || !result ? (
-        <p className="p-5 text-sm text-ink-2">The first scheduled run happens at 08:00 PKT. Run the agent team now to get today&apos;s brief.</p>
+        <p className="p-5 text-sm text-ink-2">No brief yet. Run the agent team to get today&apos;s brief.</p>
       ) : (
         <div className="space-y-5 p-5">
           {changedSince.length > 0 && (

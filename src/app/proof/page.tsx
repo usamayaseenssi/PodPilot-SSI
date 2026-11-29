@@ -103,7 +103,7 @@ export default async function ProofPage() {
             ))}
           </ul>
         </Panel>
-        <Panel title="Recent agent runs" subtitle={`Agents: ${llmMode() === "live" ? `live via ${llmProviderName()}` : "simulated"} · daily run 08:00 PKT`}>
+        <Panel title="Recent agent runs" subtitle={`Agents: ${llmMode() === "live" ? `live via ${llmProviderName()}` : "simulated"}`}>
           <table className="tabular w-full text-left text-xs">
             <thead className="text-ink-2">
               <tr className="border-b border-line">

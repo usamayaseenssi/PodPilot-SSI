@@ -14,7 +14,7 @@ export default async function AgentsPage({ params }: { params: Promise<{ id: str
       <PageHeader
         eyebrow={pd.name}
         title="Agent team"
-        subtitle="13 agents read Jira, GitHub, people, effort hours and client comms through MCP tool servers, interview the team, check each other's evidence, and write your brief. Runs every day at 08:00 and whenever you press Run."
+        subtitle="13 agents read Jira, GitHub, people, effort hours and client comms through MCP tool servers, interview the team, check each other's evidence, and write your brief. Designed to run every morning; here it runs whenever you press Run, and replays the saved morning run."
       />
       <WarRoom role="PD" id={id} pdName={pd.name} />
     </div>
