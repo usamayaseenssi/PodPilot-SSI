@@ -1,0 +1,182 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Client meeting to Jira: change cards",
+    "output": ".archify/workflow-podpilot-meeting-jira-20261129-1300/podpilot-meeting-jira.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/PodPiloT-SSI/podpilot-agentathon.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "746c9e8d6fd332dc1e19be4c5f8f6b54b8fa8377"
+    }
+  },
+  "lanes": [
+    { "id": "pd", "label": "Project Director" },
+    { "id": "agents", "label": "Agents (model, rule fallback)" },
+    { "id": "code", "label": "Code: math and checks" },
+    { "id": "lead", "label": "Team lead" },
+    { "id": "jira", "label": "Jira" }
+  ],
+  "phases": [
+    { "id": "draft", "label": "Draft the update", "fromCol": 0, "toCol": 1 },
+    { "id": "route", "label": "Lead decides", "fromCol": 2, "toCol": 2, "variant": "emphasis" },
+    { "id": "plan-assign", "label": "Plan and assign", "fromCol": 3, "toCol": 4 },
+    { "id": "approve", "label": "Approve", "fromCol": 5, "toCol": 5, "variant": "security" }
+  ],
+  "mainPath": ["notes", "extract", "impact", "inbox", "plan", "rank", "assign", "approve", "tickets"],
+  "nodes": [
+    {
+      "id": "notes",
+      "lane": "pd",
+      "col": 0,
+      "type": "frontend",
+      "label": "Meeting notes",
+      "sublabel": "pasted after a call",
+      "sources": [
+        { "path": "src/components/MeetingUpdate.tsx", "line": 41, "end_line": 51 },
+        { "path": "src/app/api/meetings/route.ts", "line": 28, "end_line": 71, "label": "only the project's PD" }
+      ]
+    },
+    {
+      "id": "extract",
+      "lane": "agents",
+      "col": 1,
+      "type": "backend",
+      "label": "Decision Extractor",
+      "sublabel": "feature, change, rework, date, decision",
+      "tag": "quote must be verbatim",
+      "sources": [
+        { "path": "src/lib/agents/decisionExtractor.ts", "line": 107, "end_line": 151, "label": "model + zod" },
+        { "path": "src/lib/agents/decisionExtractor.ts", "line": 70, "end_line": 92, "label": "rule reader" },
+        { "path": "src/lib/agents/decisionExtractor.ts", "line": 153, "end_line": 165 }
+      ]
+    },
+    {
+      "id": "impact",
+      "lane": "code",
+      "col": 1,
+      "type": "backend",
+      "label": "Impact Analyst",
+      "sublabel": "Monte Carlo + extra scope",
+      "sources": [
+        { "path": "src/lib/meetings.ts", "line": 60, "end_line": 72 },
+        { "path": "src/lib/meetings.ts", "line": 81, "end_line": 87, "label": "new date vs forecast" }
+      ]
+    },
+    {
+      "id": "inbox",
+      "lane": "lead",
+      "col": 2,
+      "type": "frontend",
+      "label": "Lead inbox",
+      "sublabel": "accept, dismiss, log",
+      "sources": [
+        { "path": "src/components/MeetingInbox.tsx", "line": 126, "end_line": 207 },
+        { "path": "src/app/api/meetings/dismiss/route.ts", "line": 8, "end_line": 19, "label": "dismiss" }
+      ]
+    },
+    {
+      "id": "logged",
+      "lane": "lead",
+      "col": 3,
+      "type": "frontend",
+      "label": "Logged",
+      "sublabel": "no ticket needed",
+      "sources": [{ "path": "src/app/api/meetings/accept/route.ts", "line": 23, "end_line": 27 }]
+    },
+    {
+      "id": "plan",
+      "lane": "agents",
+      "col": 3,
+      "type": "backend",
+      "label": "Planner",
+      "sublabel": "split over 20 h, PERT",
+      "sources": [
+        { "path": "src/lib/agents/planner.ts", "line": 55, "end_line": 71 },
+        { "path": "src/lib/math/plan.ts", "line": 44, "end_line": 67, "label": "per-phase estimate" }
+      ]
+    },
+    {
+      "id": "rank",
+      "lane": "code",
+      "col": 4,
+      "type": "security",
+      "label": "Rank people",
+      "sublabel": "load, leave, skill limits",
+      "sources": [{ "path": "src/lib/math/plan.ts", "line": 83, "end_line": 118 }]
+    },
+    {
+      "id": "assign",
+      "lane": "agents",
+      "col": 4,
+      "type": "backend",
+      "label": "Assignment",
+      "sublabel": "picks from vetted list",
+      "tag": "Critic: list membership",
+      "sources": [
+        { "path": "src/lib/agents/assignment.ts", "line": 40, "end_line": 85 },
+        { "path": "src/lib/agents/assignment.ts", "line": 14, "end_line": 30, "label": "model pick check" }
+      ]
+    },
+    {
+      "id": "approve",
+      "lane": "lead",
+      "col": 5,
+      "type": "security",
+      "label": "Review and approve",
+      "sublabel": "every sub-task has a person",
+      "sources": [
+        { "path": "src/app/api/meetings/approve/route.ts", "line": 16, "end_line": 57 },
+        { "path": "src/app/api/meetings/assign/route.ts", "line": 11, "end_line": 34, "label": "lead reassigns" }
+      ]
+    },
+    {
+      "id": "tickets",
+      "lane": "jira",
+      "col": 5,
+      "type": "cloud",
+      "label": "PPD tickets",
+      "sublabel": "one per sub-task",
+      "tag": "idempotent",
+      "sources": [{ "path": "src/lib/jira.ts", "line": 49, "end_line": 57 }]
+    }
+  ],
+  "edges": [
+    { "id": "submit", "from": "notes", "to": "extract", "label": "notes text", "variant": "emphasis" },
+    { "id": "typed", "from": "extract", "to": "impact", "label": "typed items" },
+    { "id": "cards", "from": "impact", "to": "inbox", "label": "change cards", "variant": "emphasis" },
+    { "id": "log", "from": "inbox", "to": "logged", "label": "decision or date", "role": "branch", "variant": "dashed" },
+    { "id": "accept", "from": "inbox", "to": "plan", "label": "accept", "variant": "emphasis" },
+    { "id": "subtasks", "from": "plan", "to": "rank", "label": "sub-tasks" },
+    { "id": "vetted", "from": "rank", "to": "assign", "label": "vetted people", "variant": "security" },
+    { "id": "drafts", "from": "assign", "to": "approve", "label": "draft tickets" },
+    { "id": "create", "from": "approve", "to": "tickets", "label": "create in PPD", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Gates",
+      "items": [
+        "Only the project's PD can draft its update; only its lead can act on the cards",
+        "The model may only pick a person the code already vetted",
+        "Approve is refused while any sub-task has nobody"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "What the lead can do",
+      "items": [
+        "Reassign any sub-task to someone ranked or on the project team",
+        "Dismiss a card with a reason; decisions and date changes are just logged"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Card states",
+      "items": ["sent, accepted, in_jira", "or logged (decision or date), or dismissed"]
+    }
+  ]
+}

@@ -1,0 +1,564 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Daily brief: the LangGraph agent graph",
+    "output": ".archify/architecture-podpilot-brief-graph-20261129-1300/podpilot-brief-graph.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/PodPiloT-SSI/podpilot-agentathon.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "746c9e8d6fd332dc1e19be4c5f8f6b54b8fa8377"
+    }
+  },
+  "components": [
+    {
+      "id": "trigger",
+      "type": "external",
+      "label": "Cron or Run",
+      "sublabel": "08:00 PKT or War Room",
+      "pos": [
+        40,
+        214
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/app/api/cron/daily/route.ts",
+          "line": 11,
+          "end_line": 36,
+          "label": "daily cron"
+        },
+        {
+          "path": "src/app/api/run/route.ts",
+          "line": 17,
+          "end_line": 47,
+          "label": "on demand (SSE)"
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "type": "backend",
+      "label": "plan",
+      "sublabel": "Orchestrator scopes",
+      "tag": "fan-out x6",
+      "pos": [
+        280,
+        40
+      ],
+      "size": [
+        150,
+        412
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 222,
+          "end_line": 230
+        }
+      ]
+    },
+    {
+      "id": "delivery",
+      "type": "backend",
+      "label": "Delivery",
+      "sublabel": "schedule, forecast",
+      "pos": [
+        500,
+        40
+      ],
+      "size": [
+        170,
+        52
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/analysts.ts",
+          "line": 52,
+          "end_line": 88
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "type": "backend",
+      "label": "Engineering",
+      "sublabel": "PRs, reviews, CI",
+      "pos": [
+        500,
+        112
+      ],
+      "size": [
+        170,
+        52
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/analysts.ts",
+          "line": 90,
+          "end_line": 126
+        }
+      ]
+    },
+    {
+      "id": "capacity",
+      "type": "backend",
+      "label": "Capacity",
+      "sublabel": "load, leave",
+      "pos": [
+        500,
+        184
+      ],
+      "size": [
+        170,
+        52
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/analysts.ts",
+          "line": 128,
+          "end_line": 148
+        }
+      ]
+    },
+    {
+      "id": "commitments",
+      "type": "backend",
+      "label": "Commitments",
+      "sublabel": "promises vs Jira",
+      "pos": [
+        500,
+        256
+      ],
+      "size": [
+        170,
+        52
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/analysts.ts",
+          "line": 179,
+          "end_line": 236
+        }
+      ]
+    },
+    {
+      "id": "effort",
+      "type": "backend",
+      "label": "Effort",
+      "sublabel": "hours vs progress",
+      "pos": [
+        500,
+        328
+      ],
+      "size": [
+        170,
+        52
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/analysts.ts",
+          "line": 238,
+          "end_line": 255
+        }
+      ]
+    },
+    {
+      "id": "auditor",
+      "type": "backend",
+      "label": "Status Auditor",
+      "sublabel": "reported vs computed",
+      "pos": [
+        500,
+        400
+      ],
+      "size": [
+        170,
+        52
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/analysts.ts",
+          "line": 257,
+          "end_line": 280
+        }
+      ]
+    },
+    {
+      "id": "chaser",
+      "type": "backend",
+      "label": "chaser",
+      "sublabel": "interviews stuck work",
+      "tag": "join",
+      "pos": [
+        750,
+        40
+      ],
+      "size": [
+        150,
+        412
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 300,
+          "end_line": 304
+        },
+        {
+          "path": "src/lib/agents/chaser.ts",
+          "line": 102,
+          "end_line": 147
+        }
+      ]
+    },
+    {
+      "id": "persona",
+      "type": "external",
+      "label": "Persona",
+      "sublabel": "answers as the owner",
+      "pos": [
+        750,
+        500
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/chaser.ts",
+          "line": 60,
+          "end_line": 79
+        }
+      ]
+    },
+    {
+      "id": "recheck",
+      "type": "backend",
+      "label": "recheck",
+      "sublabel": "analyst revises",
+      "pos": [
+        980,
+        40
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 278,
+          "end_line": 297
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "type": "security",
+      "label": "critic",
+      "sublabel": "Evidence Critic (code)",
+      "tag": "ids exist, numbers recompute",
+      "pos": [
+        980,
+        210
+      ],
+      "size": [
+        150,
+        72
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 250,
+          "end_line": 275
+        },
+        {
+          "path": "src/lib/agents/critic.ts",
+          "line": 33,
+          "end_line": 55
+        }
+      ]
+    },
+    {
+      "id": "correlate",
+      "type": "backend",
+      "label": "correlate",
+      "sublabel": "findings to risks",
+      "pos": [
+        980,
+        620
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 306,
+          "end_line": 306
+        }
+      ]
+    },
+    {
+      "id": "actions",
+      "type": "backend",
+      "label": "plan_actions",
+      "sublabel": "owned fixes",
+      "pos": [
+        760,
+        620
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 307,
+          "end_line": 310
+        },
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 100,
+          "end_line": 120,
+          "label": "what-if per fix"
+        }
+      ]
+    },
+    {
+      "id": "brief",
+      "type": "backend",
+      "label": "write_brief",
+      "sublabel": "role-specific, cited",
+      "pos": [
+        480,
+        620
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/lib/agents/orchestrator.ts",
+          "line": 311,
+          "end_line": 318
+        }
+      ]
+    },
+    {
+      "id": "pd",
+      "type": "external",
+      "label": "Project Director",
+      "sublabel": "brief + approvals",
+      "pos": [
+        40,
+        620
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/components/LatestBrief.tsx",
+          "line": 165,
+          "end_line": 246
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "LangGraph StateGraph",
+      "wraps": [
+        "plan",
+        "delivery",
+        "engineering",
+        "capacity",
+        "commitments",
+        "effort",
+        "auditor",
+        "chaser",
+        "persona",
+        "recheck",
+        "critic",
+        "correlate",
+        "actions",
+        "brief"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "One superstep: 6 analysts in parallel",
+      "wraps": [
+        "delivery",
+        "engineering",
+        "capacity",
+        "commitments",
+        "effort",
+        "auditor"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "start",
+      "from": "trigger",
+      "to": "plan",
+      "label": "START",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fan-delivery",
+      "from": "plan",
+      "to": "delivery"
+    },
+    {
+      "id": "fan-engineering",
+      "from": "plan",
+      "to": "engineering"
+    },
+    {
+      "id": "fan-capacity",
+      "from": "plan",
+      "to": "capacity"
+    },
+    {
+      "id": "fan-commitments",
+      "from": "plan",
+      "to": "commitments"
+    },
+    {
+      "id": "fan-effort",
+      "from": "plan",
+      "to": "effort"
+    },
+    {
+      "id": "fan-auditor",
+      "from": "plan",
+      "to": "auditor"
+    },
+    {
+      "id": "join-delivery",
+      "from": "delivery",
+      "to": "chaser"
+    },
+    {
+      "id": "join-engineering",
+      "from": "engineering",
+      "to": "chaser"
+    },
+    {
+      "id": "join-capacity",
+      "from": "capacity",
+      "to": "chaser"
+    },
+    {
+      "id": "join-commitments",
+      "from": "commitments",
+      "to": "chaser"
+    },
+    {
+      "id": "join-effort",
+      "from": "effort",
+      "to": "chaser"
+    },
+    {
+      "id": "join-auditor",
+      "from": "auditor",
+      "to": "chaser"
+    },
+    {
+      "id": "interview",
+      "from": "chaser",
+      "to": "persona",
+      "label": "interview",
+      "variant": "dashed"
+    },
+    {
+      "id": "verify",
+      "from": "chaser",
+      "to": "critic",
+      "label": "verify",
+      "variant": "emphasis"
+    },
+    {
+      "id": "send-back",
+      "from": "critic",
+      "to": "recheck",
+      "label": "rejected",
+      "variant": "security"
+    },
+    {
+      "id": "revised",
+      "from": "recheck",
+      "to": "critic",
+      "label": "round 2 of 2",
+      "fromSide": "right",
+      "toSide": "right"
+    },
+    {
+      "id": "accepted",
+      "from": "critic",
+      "to": "correlate",
+      "label": "accepted",
+      "variant": "emphasis"
+    },
+    {
+      "id": "risks",
+      "from": "correlate",
+      "to": "actions",
+      "label": "risks"
+    },
+    {
+      "id": "tested",
+      "from": "actions",
+      "to": "brief",
+      "label": "what-if tested"
+    },
+    {
+      "id": "deliver",
+      "from": "brief",
+      "to": "pd",
+      "label": "cited brief",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Model or code",
+      "items": [
+        "Model-backed, with a rule fallback: analysts (drive their tool calls), persona, brief writer",
+        "Code only: plan, chaser questions, critic, correlate, plan_actions"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Evidence Critic",
+      "items": [
+        "Rejects a finding whose record ids do not exist or whose numbers do not recompute",
+        "A rejected finding goes back to its analyst once; still failing in round 2, it is dropped"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Every run",
+      "items": [
+        "Streams each step to the War Room and is saved for replay",
+        "A curveball changes only this run's copy of the data"
+      ]
+    }
+  ]
+}

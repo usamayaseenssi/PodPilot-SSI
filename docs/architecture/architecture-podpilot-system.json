@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "PodPilot system overview",
+    "output": ".archify/architecture-podpilot-system-20261129-1300/podpilot-system.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/PodPiloT-SSI/podpilot-agentathon.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "746c9e8d6fd332dc1e19be4c5f8f6b54b8fa8377"
+    }
+  },
+  "components": [
+    {
+      "id": "people",
+      "type": "external",
+      "label": "PD & team leads",
+      "sublabel": "browser, any device",
+      "pos": [40, 40],
+      "size": [170, 64],
+      "sources": [{ "path": "src/components/shell/Sidebar.tsx", "line": 132, "end_line": 137, "label": "role switcher" }]
+    },
+    {
+      "id": "session",
+      "type": "security",
+      "label": "Session middleware",
+      "sublabel": "pp_sid cookie per visitor",
+      "pos": [330, 40],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/middleware.ts", "line": 5, "end_line": 16 },
+        { "path": "src/lib/session.ts", "line": 12, "end_line": 21 }
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "frontend",
+      "label": "Next.js pages",
+      "sublabel": "overview, War Room, inbox",
+      "pos": [620, 40],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/app/pd/[id]/page.tsx", "line": 23, "end_line": 227, "label": "PD overview" },
+        { "path": "src/app/lead/[id]/page.tsx", "line": 19, "end_line": 283, "label": "lead view" }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "cloud",
+      "label": "LLM router",
+      "sublabel": "Gemini / Groq, zod-checked",
+      "tag": "token budget",
+      "pos": [910, 40],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/lib/llm.ts", "line": 161, "end_line": 206, "label": "chat()" },
+        { "path": "src/lib/llm.ts", "line": 208, "end_line": 217, "label": "complete()" }
+      ]
+    },
+    {
+      "id": "cron",
+      "type": "cloud",
+      "label": "Vercel Cron",
+      "sublabel": "03:00 UTC = 08:00 PKT",
+      "pos": [330, 200],
+      "size": [170, 64],
+      "sources": [
+        { "path": "vercel.json", "line": 3, "end_line": 8 },
+        { "path": "src/app/api/cron/daily/route.ts", "line": 11, "end_line": 36 }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API route handlers",
+      "sublabel": "role, session, rate limits",
+      "pos": [620, 200],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/app/api/run/route.ts", "line": 17, "end_line": 47, "label": "/api/run (SSE)" },
+        { "path": "src/app/api/meetings/approve/route.ts", "line": 16, "end_line": 57, "label": "approve -> Jira" }
+      ]
+    },
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "Agent layer",
+      "sublabel": "LangGraph brief, meeting chain",
+      "tag": "rule fallback",
+      "pos": [910, 200],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/lib/agents/orchestrator.ts", "line": 213, "end_line": 337, "label": "brief graph" },
+        { "path": "src/lib/agents/decisionExtractor.ts", "line": 153, "end_line": 165 },
+        { "path": "src/lib/agents/assignment.ts", "line": 40, "end_line": 85 }
+      ]
+    },
+    {
+      "id": "jira",
+      "type": "cloud",
+      "label": "Jira Cloud",
+      "sublabel": "boards + PPD demo project",
+      "pos": [330, 360],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/lib/jira.ts", "line": 26, "end_line": 42, "label": "idempotent create" },
+        { "path": "src/lib/jira.ts", "line": 49, "end_line": 57, "label": "visitor tasks -> PPD" },
+        { "path": "src/lib/sync.ts", "line": 23, "end_line": 61, "label": "status sync" }
+      ]
+    },
+    {
+      "id": "mongo",
+      "type": "database",
+      "label": "MongoDB Atlas",
+      "sublabel": "records + per-session state",
+      "pos": [620, 360],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/lib/data/store.ts", "line": 98, "end_line": 125, "label": "load + cache records" },
+        { "path": "src/lib/meetings.ts", "line": 23, "end_line": 32, "label": "session writes" }
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "messagebus",
+      "label": "MCP tool servers",
+      "sublabel": "6 servers, role-scoped",
+      "tag": "2 write tools",
+      "pos": [910, 360],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/lib/tools/registry.ts", "line": 195, "end_line": 206 },
+        { "path": "src/app/api/mcp/[server]/route.ts", "line": 30, "end_line": 45, "label": "Streamable HTTP" }
+      ]
+    },
+    {
+      "id": "math",
+      "type": "backend",
+      "label": "Math engine",
+      "sublabel": "Monte Carlo, PERT, ranking",
+      "pos": [910, 520],
+      "size": [170, 64],
+      "sources": [
+        { "path": "src/lib/math/forecast.ts", "line": 96, "end_line": 153, "label": "Monte Carlo" },
+        { "path": "src/lib/math/plan.ts", "line": 83, "end_line": 118, "label": "candidate ranking" },
+        { "path": "src/lib/math/capacity.ts", "line": 38, "end_line": 43, "label": "skill weight" }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "people-session", "from": "people", "to": "session", "label": "HTTPS", "variant": "emphasis" },
+    { "id": "session-pages", "from": "session", "to": "pages", "label": "pp_sid cookie" },
+    { "id": "pages-api", "from": "pages", "to": "api", "label": "fetch, SSE", "variant": "emphasis" },
+    { "id": "cron-api", "from": "cron", "to": "api", "label": "08:00 PKT" },
+    { "id": "api-agents", "from": "api", "to": "agents", "label": "run, plan", "variant": "emphasis" },
+    { "id": "agents-llm", "from": "agents", "to": "llm", "label": "prompts -> JSON" },
+    { "id": "api-mongo", "from": "api", "to": "mongo", "label": "records, session state" },
+    { "id": "api-jira", "from": "api", "to": "jira", "label": "approved tasks, sync", "variant": "security", "fromSide": "left", "toSide": "right" },
+    { "id": "agents-tools", "from": "agents", "to": "tools", "label": "tool calls", "variant": "emphasis" },
+    { "id": "tools-math", "from": "tools", "to": "math", "label": "computed metrics" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Trust",
+      "items": [
+        "Every number comes from the math engine; the model explains it",
+        "Model replies are schema-checked; an invalid reply falls back to rules",
+        "Writes run only after a person approves; Jira writes are idempotent and go to PPD"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Data",
+      "items": [
+        "Pages and routes load records from MongoDB into a cached snapshot; tools read that snapshot",
+        "Per-session state: change cards, approvals, lending moves, reports",
+        "Without MongoDB the app runs on the built-in seed with in-memory sessions"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Outside clients",
+      "items": [
+        "The same tools are served at /api/mcp/{server} over Streamable HTTP",
+        "GitHub repos are seeded by a script; pull request data lives in MongoDB"
+      ]
+    }
+  ]
+}

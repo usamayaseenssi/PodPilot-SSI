@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageHeader, Panel } from "@/components/kit";
+import { DiagramViewer } from "@/components/DiagramViewer";
 import { llmMode, llmProviderName } from "@/lib/llm";
 import { jiraConfigured } from "@/lib/jira";
 import { mongoConfigured } from "@/lib/data/store";
@@ -11,49 +12,6 @@ import { mongoConfigured } from "@/lib/data/store";
 export const metadata = { title: "Architecture · PodPilot" };
 
 /* ---------- small building blocks ---------- */
-
-type Tone = "src" | "tool" | "agent" | "code" | "human" | "out";
-const TONE: Record<Tone, string> = {
-  src: "border-line bg-surface",
-  tool: "border-[color:var(--s2)]/50 bg-surface",
-  agent: "border-accent/50 bg-accent-wash",
-  code: "border-[color:var(--s3)]/50 bg-surface",
-  human: "border-good/50 bg-good/5",
-  out: "border-line bg-surface-2",
-};
-const KIND: Record<Tone, string> = { src: "Source", tool: "Tool", agent: "Agent", code: "Code", human: "Person", out: "Output" };
-
-function Box({ title, note, tone = "src", kind = true }: { title: ReactNode; note?: ReactNode; tone?: Tone; kind?: boolean }) {
-  return (
-    <div className={`min-w-0 rounded-lg border px-3 py-2 ${TONE[tone]}`}>
-      {kind && <div className="text-[10px] font-medium text-ink-2">{KIND[tone]}</div>}
-      <div className="text-sm font-medium text-ink">{title}</div>
-      {note && <div className="mt-0.5 text-xs text-ink-2">{note}</div>}
-    </div>
-  );
-}
-
-function Step({ n, title, note, tone }: { n: number; title: string; note: string; tone: Tone }) {
-  return (
-    <li className={`rounded-lg border p-3 ${TONE[tone]}`}>
-      <div className="text-sm font-semibold text-ink">
-        {n}. {title}
-      </div>
-      <p className="mt-1 text-xs text-ink-2">{note}</p>
-    </li>
-  );
-}
-
-/** Down on phones, right on wide screens (matches a column that becomes a row). */
-function Flow({ label }: { label?: string }) {
-  return (
-    <div className="flex items-center justify-center gap-1 self-center text-xs text-ink-2" aria-hidden>
-      <span className="xl:hidden">↓</span>
-      <span className="hidden xl:inline">→</span>
-      {label && <span>{label}</span>}
-    </div>
-  );
-}
 
 function Section({ id, title, subtitle, children }: { id: string; title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
@@ -99,10 +57,7 @@ const Code = ({ children }: { children: ReactNode }) => <code className="rounded
 /* ---------- content ---------- */
 
 const NAV = [
-  ["overview", "System"],
-  ["daily", "Daily brief"],
-  ["meetings", "Meeting → Jira"],
-  ["lending", "Lending"],
+  ["diagrams", "Diagrams"],
   ["agents", "Agents"],
   ["math", "Math"],
   ["trust", "Trust"],
@@ -178,125 +133,36 @@ export default function ArchitecturePage() {
         ))}
       </nav>
 
-      <Section id="overview" title="The system at a glance" subtitle="One rule runs through every layer: the model reads and explains; code computes every number; a person approves every write.">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-stretch [&>*]:min-w-0">
-          <div className="flex flex-col gap-2 xl:flex-1">
-            <div className="text-xs font-medium text-ink-2">Sources</div>
-            <Box title="Jira Cloud" note="projects, milestones, issues" />
-            <Box title="GitHub" note="pull requests, CI runs" />
-            <Box title="MongoDB Atlas" note="people, skills, allocations, timesheets, meeting notes, client emails" />
-          </div>
-          <Flow />
-          <div className="flex flex-col gap-2 xl:flex-1">
-            <div className="text-xs font-medium text-ink-2">MCP tool servers</div>
-            <Box tone="tool" title="jira · github · people" note="read tools, scoped to the caller's projects" />
-            <Box tone="tool" title="comms · effort · metrics" note="metrics tools return computed numbers" />
-            <Box tone="tool" title="2 write tools" note="create_issue, draft_message: only after approval" />
-          </div>
-          <Flow />
-          <div className="flex flex-col gap-2 xl:flex-[1.3]">
-            <div className="text-xs font-medium text-ink-2">Agents (LangGraph.js)</div>
-            <Box tone="agent" title="Daily brief graph" note="6 analysts in parallel, interviews, Evidence Critic, planner, writer" />
-            <Box tone="agent" title="Meeting → Jira chain" note="Decision Extractor, Planner, Assignment" />
-            <Box tone="code" title="Math engine" note="Monte Carlo forecast, capacity, PERT estimates, candidate ranking" />
-          </div>
-          <Flow />
-          <div className="flex flex-col gap-2 xl:flex-1">
-            <div className="text-xs font-medium text-ink-2">People</div>
-            <Box tone="human" title="PD" note="cited brief, what-if, lending, client updates" />
-            <Box tone="human" title="Team lead" note="stuck work, reviews, request inbox" />
-            <Box tone="out" title="Jira (after approval)" note="idempotent tickets with evidence in the description" />
-          </div>
-        </div>
-      </Section>
-
-      <Section
-        id="daily"
-        title="Workflow 1: the daily brief"
-        subtitle={
-          <>
-            A LangGraph <Code>StateGraph</Code>. Runs at 08:00 PKT for every PD and on demand from the War Room, streaming each step.
-          </>
-        }
-      >
-        <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Step n={1} tone="agent" title="plan" note="The Orchestrator scopes the run. A Scenario agent can apply a curveball to this run's copy of the data." />
-          <li className={`rounded-lg border p-3 ${TONE.agent}`}>
-            <div className="text-sm font-semibold text-ink">2. Six analysts, in parallel</div>
-            <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1">
-              {["Delivery", "Engineering", "Capacity", "Commitments", "Effort", "Status Auditor"].map((n, i) => (
-                <li key={n} className="flex min-w-0 items-center gap-1.5 text-xs text-ink">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--s${i + 1})` }} aria-hidden />
-                  <span className="truncate">{n}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1.5 text-xs text-ink-2">Each reads its own MCP tools and returns findings with evidence ids.</p>
-          </li>
-          <Step n={3} tone="agent" title="chaser" note="Interviews owners of stale or blocked work. A Persona answers, or the viewer answers as the employee." />
-          <li className={`rounded-lg border p-3 ${TONE.code}`}>
-            <div className="text-sm font-semibold text-ink">4. critic</div>
-            <p className="mt-1 text-xs text-ink-2">Evidence ids must exist and numbers must recompute.</p>
-            <p className="mt-1.5 rounded-md border border-dashed border-crit/40 px-2 py-1 text-[11px] text-crit-ink">Rejected → recheck → critic again (at most 2 rounds), then dropped.</p>
-          </li>
-          <Step n={5} tone="code" title="correlate" note="Joins accepted findings into project risks." />
-          <Step n={6} tone="code" title="plan_actions" note="Owned actions, each tested with the what-if forecast before it is suggested." />
-          <Step n={7} tone="agent" title="write_brief" note="A role-specific brief where every claim cites the findings behind it." />
-        </ol>
-        <p className="mt-3 text-xs text-ink-2">
-          Topology exported from the compiled graph (<Code>npm run graph</Code>). Every model reply is validated with zod; an invalid or failed reply falls back to the same tools driven by
-          deterministic logic, so a run always completes.
-        </p>
-      </Section>
-
-      <Section id="meetings" title="Workflow 2: client meeting → Jira" subtitle="What a client said becomes planned, estimated and assigned work, with the lead in control at every step.">
-        <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {(
-            [
-              ["PD", "human", "Pastes meeting notes", "On Client meetings. Only the project's own PD can draft its update."],
-              ["Decision Extractor", "agent", "Types each request", "feature, change, rework, date change or decision. Each quote must be a literal substring of the notes; Jira keys must exist. Rule-based reader as fallback."],
-              ["Impact Analyst", "code", "Prices it in time", "Hours → points from this project's history, then Monte Carlo with the extra scope: likely and 85% date, before and after. A new date is checked against the forecast."],
-              ["Lead inbox", "human", "Accept, dismiss or log", "Cards go to the project's tech lead. Decisions and date changes are logged; nothing is planned for them."],
-              ["Planner", "agent", "Breaks it down", "Work over 20 hours is split (UI / API, build / test). Each part gets a PERT estimate per phase, calibrated by the team's actual vs estimate."],
-              ["Assignment", "agent", "Suggests a person", "Code ranks people by skill weight, free time and context; hard limits block overload, leave and low skill. The model may only pick from that list."],
-              ["Lead", "human", "Reviews and approves", "Can reassign any sub-task (ranked list or project team only). Approve is refused while any sub-task has nobody."],
-              ["Jira", "out", "Tickets created", "One per sub-task in the demo project PPD, idempotent, with quote, estimate, dates and reason in the description."],
-            ] as [string, Tone, string, string][]
-          ).map(([who, tone, what, how], i) => (
-            <li key={who + i} className={`rounded-lg border p-3 ${TONE[tone]}`}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-ink">
-                  {i + 1}. {what}
-                </span>
-                <span className="shrink-0 text-[11px] text-ink-2">{who}</span>
-              </div>
-              <p className="mt-1 text-xs text-ink-2">{how}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-2">
-          <span className="font-medium text-ink">Card states:</span>
-          <span className="rounded-full bg-surface-2 px-2 py-0.5">sent</span>→<span className="rounded-full bg-surface-2 px-2 py-0.5">accepted</span>→
-          <span className="rounded-full bg-good/10 px-2 py-0.5 text-good-ink">in_jira</span>
-          <span className="ml-2">or</span>
-          <span className="rounded-full bg-surface-2 px-2 py-0.5">logged</span>
-          <span>(decision / date)</span>
-          <span className="ml-2">or</span>
-          <span className="rounded-full bg-surface-2 px-2 py-0.5">dismissed</span>
-        </div>
-      </Section>
-
-      <Section id="lending" title="Workflow 3: lending people between PDs" subtitle="Capacity one PD has free can rescue another PD's late project, but only the home PD can say yes.">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-stretch [&>*]:min-w-0">
-          <Box tone="code" title="What-if finds a fix" note="e.g. a QA 60% free on a healthy project would pull a late milestone back in" />
-          <Flow />
-          <Box tone="human" title="Borrowing PD asks" note="request goes to the PD who owns the person's home project" />
-          <Flow />
-          <Box tone="human" title="Home PD decides" note="approve or decline with a reason" />
-          <Flow label="approve" />
-          <Box tone="out" title="Applied" note="Jira task in the borrowing project, messages drafted to both PDs, the move applied to this session's data so every forecast updates" />
-        </div>
-      </Section>
+      <div id="diagrams" className="scroll-mt-6">
+        <DiagramViewer
+          diagrams={[
+            {
+              id: "system",
+              label: "System",
+              file: "/architecture/system.html",
+              caption: "Every layer from the browser to Jira and MongoDB. Click a box for the source files behind it; links open the exact lines on GitHub.",
+            },
+            {
+              id: "brief",
+              label: "Daily brief graph",
+              file: "/architecture/brief-graph.html",
+              caption: "The LangGraph StateGraph: six analysts in one parallel step, interviews, the Evidence Critic loop (at most two rounds), then risks, tested fixes and the brief.",
+            },
+            {
+              id: "meetings",
+              label: "Meeting to Jira",
+              file: "/architecture/meeting-jira.html",
+              caption: "Client meeting notes become typed change cards, then planned, estimated and assigned sub-tasks. Nothing reaches Jira until the lead approves, and only with a person on every sub-task.",
+            },
+            {
+              id: "lending",
+              label: "Lending",
+              file: "/architecture/lending.html",
+              caption: "One PD borrows another PD's idle person: the what-if forecast proves it helps, only the home PD can approve, and the move is applied to that visitor's session.",
+            },
+          ]}
+        />
+      </div>
 
       <Section id="agents" title="Every agent" subtitle="Model-backed agents always have a rule-based fallback. Code agents never call a model.">
         <Table
