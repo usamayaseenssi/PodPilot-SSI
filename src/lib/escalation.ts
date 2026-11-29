@@ -3,6 +3,7 @@
 // that PD can approve or decline. Each request carries the evidence and what-if results.
 import { company } from "./data/seed";
 import { homePdOf, idleCapacity, projectHealth, whatIfAddPerson } from "./metrics";
+import { nDays } from "./dates";
 
 export type LendOption = ReturnType<typeof whatIfAddPerson>;
 
@@ -69,7 +70,7 @@ export function buildLendRequest(projectId: string, personId?: string): LendRequ
     pct: pick.pct,
     createdAt: company.today,
     request: `Lend ${pick.person.name} (${pick.pct}% free on ${home?.name ?? "the bench"}) to ${p.name} until ${h.active.name.split(" ")[0]} ships`,
-    summary: `${p.name} ${h.active.name} is ${h.active.pctDone}% done vs ${h.active.pctExpected}% planned and forecast ${h.active.slipDays} days late. With ${pick.person.name} it is forecast ${Math.max(0, pick.target.after.slipDays)} days late; ${home ? `${home.name} stays ${pick.home!.status} because only idle time moves` : "no other project loses time"}.`,
+    summary: `${p.name} ${h.active.name} is ${h.active.pctDone}% done vs ${h.active.pctExpected}% planned and forecast ${nDays(h.active.slipDays)} late. With ${pick.person.name} it is forecast ${nDays(Math.max(0, pick.target.after.slipDays))} late; ${home ? `${home.name} stays ${pick.home!.status} because only idle time moves` : "no other project loses time"}.`,
     evidence: [h.active.milestoneId, ...h.criticalBugIds, ...h.overdueDepIds, ...h.overloadedIds, pick.person.id],
     options: [pick, ...options.filter((o) => o.person.id !== pick.person.id && homePdOf(o.person.id) === toPdId).slice(0, 2)],
     status: "open",

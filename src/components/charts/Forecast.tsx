@@ -4,6 +4,7 @@
 // and scope change since the baseline. Data is computed on the server from the records.
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmtDate } from "@/components/ui";
+import { nDays } from "@/lib/dates";
 
 const axisTick = { fill: "var(--muted)", fontSize: 11, fontFamily: "var(--font-condensed)" };
 const box = "condensed tabular rounded-md border border-line bg-surface p-2.5 text-xs shadow-sm";
@@ -58,7 +59,7 @@ export function DriftChart({ points, height = 200 }: { points: { date: string; p
             content={({ active, payload }) => {
               if (!active || !payload?.length) return null;
               const r = payload[0].payload as { date: string; p50: number; p85: number };
-              const f = (d: number) => (d > 0 ? `${d} days late` : d < 0 ? `${-d} days early` : "on the baseline");
+              const f = (d: number) => (d > 0 ? `${nDays(d)} late` : d < 0 ? `${nDays(-d)} early` : "on the baseline");
               return (
                 <div className={box}>
                   <div className="font-semibold text-ink">Forecast on {fmtDate(r.date)}</div>

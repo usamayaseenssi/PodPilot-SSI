@@ -6,6 +6,7 @@ import type { PlannedAction, RunResult } from "@/lib/agents/orchestrator";
 import { company } from "@/lib/data/seed";
 import type { StoredRun } from "@/lib/data/store";
 import { projectHealth } from "@/lib/metrics";
+import { nDays } from "@/lib/dates";
 
 const timeFmt = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" });
@@ -113,12 +114,12 @@ function ActionStep({ a, n, approvals, names }: { a: PlannedAction; n: number; a
             <span className="text-ink-2">Before</span>
             <span className="h-2 rounded-full bg-crit" style={{ width: `${(Math.max(0, w.before.slipDays) / max) * 100}%` }} />
             <span className="tabular text-ink">
-              {w.before.slipDays} days late
+              {nDays(w.before.slipDays)} late
             </span>
             <span className="text-ink-2">After</span>
             <span className="h-2 rounded-full bg-good" style={{ width: `${Math.max(4, (Math.max(0, w.after.slipDays) / max) * 100)}%` }} />
             <span className="tabular font-semibold text-good-ink">
-              {w.after.slipDays > 0 ? `${w.after.slipDays} days late` : "on time"}
+              {w.after.slipDays > 0 ? `${nDays(w.after.slipDays)} late` : "on time"}
             </span>
           </div>
         )}

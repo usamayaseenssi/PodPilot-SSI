@@ -1,7 +1,7 @@
 // All numbers shown in the app are computed here, from source records. Agents reason about
 // these numbers; they never produce them.
 import { company, dayOffset } from "./data/seed";
-import { daysBetween } from "./dates";
+import { nDays, daysBetween } from "./dates";
 import { monteCarlo } from "./math/forecast";
 import { activeMilestone } from "./math/milestone";
 import { DELIVERY_ROLES, type Milestone, type Rag, type Scope } from "./types";
@@ -116,9 +116,9 @@ export function projectHealth(projectId: string, velocityOverride?: number) {
 
   const R = STATUS_RULES.red;
   const A = STATUS_RULES.amber;
-  const days = (n: number) => (n > 0 ? `${n} days late` : n === 0 ? "on time" : `${-n} days early`);
+  const days = (n: number) => (n > 0 ? `${nDays(n)} late` : n === 0 ? "on time" : `${nDays(-n)} early`);
   const checks: StatusCheck[] = [
-    { level: "Red", rule: `Forecast more than ${R.slipDays} days late`, actual: days(active.slipDays), hit: active.slipDays > R.slipDays },
+    { level: "Red", rule: `Forecast more than ${nDays(R.slipDays)} late`, actual: days(active.slipDays), hit: active.slipDays > R.slipDays },
     { level: "Red", rule: `${R.overdueDeps}+ overdue client dependencies`, actual: `${overdueDeps.length} overdue`, hit: overdueDeps.length >= R.overdueDeps },
     { level: "Red", rule: `Effort used more than ${R.effortGapPct} points ahead of work done`, actual: `${effortPct}% hours used, ${progressPct}% done`, hit: effortGapPct > R.effortGapPct },
     { level: "Amber", rule: "Forecast late at all", actual: days(active.slipDays), hit: active.slipDays > A.slipDays },

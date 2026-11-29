@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { LendRequest } from "@/lib/escalation";
+import { nDays } from "@/lib/dates";
 
 type Row = LendRequest & { demo?: boolean };
 
@@ -15,7 +16,7 @@ async function fetchRequests(): Promise<Row[]> {
   return r.ok ? r.json() : [];
 }
 
-const days = (n: number) => (n > 0 ? `${n} days late` : "on time");
+const days = (n: number) => (n > 0 ? `${nDays(n)} late` : "on time");
 
 /** On a late project: ask another PD for help, then show the request's state. */
 export function RequestHelpButton({ projectId, pdId, names, label }: { projectId: string; pdId: string; names: Record<string, string>; label?: string }) {

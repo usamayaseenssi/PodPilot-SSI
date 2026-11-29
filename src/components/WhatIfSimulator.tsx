@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ProjectDelta } from "@/lib/whatif";
+import { nDays } from "@/lib/dates";
+import { fmtDate } from "@/components/ui";
 
 type Opt = { id: string; label: string };
 type Move = { personId: string; projectId: string; pct: number };
@@ -24,6 +26,12 @@ export function WhatIfSimulator({ people, projects, pdId }: { people: (Opt & { f
     setRes(r.ok ? await r.json() : null);
     setBusy(false);
   }
+
+  // Show the suggested scenario's result straight away instead of an empty panel.
+  useEffect(() => {
+    simulate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once, for the prefilled scenario
+  }, []);
 
   const sel = "rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink";
   const remove = <T,>(list: T[], i: number) => list.filter((_, n) => n !== i);
@@ -147,16 +155,16 @@ export function WhatIfSimulator({ people, projects, pdId }: { people: (Opt & { f
                     <span className="text-ink-2">Before</span>
                     <span className="h-2 rounded-full bg-crit/70" style={{ width: `${(Math.max(0, d.before.slipDays) / maxSlip) * 100}%`, minWidth: 2 }} />
                     <span className="text-ink">
-                      {d.before.slipDays > 0 ? `${d.before.slipDays} days late` : "on time"}
+                      {d.before.slipDays > 0 ? `${nDays(d.before.slipDays)} late` : "on time"}
                     </span>
                     <span className="text-ink-2">After</span>
                     <span className={`h-2 rounded-full ${d.after.slipDays > d.before.slipDays ? "bg-crit" : "bg-good"}`} style={{ width: `${(Math.max(0, d.after.slipDays) / maxSlip) * 100}%`, minWidth: 2 }} />
                     <span className="font-semibold text-ink">
-                      {d.after.slipDays > 0 ? `${d.after.slipDays} days late` : "on time"}
+                      {d.after.slipDays > 0 ? `${nDays(d.after.slipDays)} late` : "on time"}
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-ink-2">
-                    Velocity {d.before.velocity.toFixed(1)} → {d.after.velocity.toFixed(1)} pts/week · forecast {d.after.forecast}
+                    Velocity {d.before.velocity.toFixed(1)} → {d.after.velocity.toFixed(1)} pts/week · forecast {fmtDate(d.after.forecast)}
                   </p>
                 </div>
               ))}

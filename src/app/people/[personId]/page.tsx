@@ -170,7 +170,7 @@ export default async function PersonPage({ params }: { params: Promise<{ personI
                   <tr key={i.id}>
                     <td className="px-5 py-2">
                       {i.jira ? (
-                        <a href={i.jira.url} target="_blank" rel="noreferrer" className="font-medium text-ink underline decoration-line underline-offset-2 hover:text-accent-ink">
+                        <a href={i.jira.url} target="_blank" rel="noreferrer" className="font-medium text-accent-ink underline-offset-2 hover:underline">
                           {i.id}
                         </a>
                       ) : (

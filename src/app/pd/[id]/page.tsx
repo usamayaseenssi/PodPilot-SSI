@@ -18,6 +18,7 @@ import { LendingInbox } from "@/components/Escalations";
 import { StatusRules } from "@/components/StatusRules";
 import { pdRollup } from "@/lib/metrics";
 import { nameMap } from "@/lib/records";
+import { nDays } from "@/lib/dates";
 
 export default async function PdOverview({ params }: { params: Promise<{ id: string }> }) {
   const { session } = await ensureView();
@@ -86,7 +87,7 @@ export default async function PdOverview({ params }: { params: Promise<{ id: str
           href={`/pd/${id}/projects`}
           value={`${rows.length - late.length} of ${rows.length}`}
           tone={late.length ? "warn" : "good"}
-          chip={late.length ? `${r.daysLate} days late in total` : "all on time"}
+          chip={late.length ? `${nDays(r.daysLate)} late in total` : "all on time"}
           visual={
             <div className="space-y-1.5">
               {rows.map((x) => (

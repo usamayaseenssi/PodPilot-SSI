@@ -10,6 +10,7 @@ import { latestRun } from "@/lib/data/store";
 import { leadView, STUCK_AFTER_DAYS } from "@/lib/lead";
 import { ensureView } from "@/lib/view";
 import { MeetingInbox } from "@/components/MeetingInbox";
+import { nDays } from "@/lib/dates";
 
 const SEV_STYLE = { high: "bg-crit/10 text-crit-ink", medium: "bg-warn/15 text-warn-ink", low: "bg-surface-2 text-ink-2", opportunity: "bg-good/10 text-good-ink" } as const;
 
@@ -56,7 +57,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         <KpiCard
           label="Milestone"
           href={`${projectHref}#status-rules`}
-          value={late ? `${h.active.slipDays} days late` : "On time"}
+          value={late ? `${nDays(h.active.slipDays)} late` : "On time"}
           tone={late ? "bad" : "good"}
           chip={<StatusPill status={h.computedStatus} />}
           foot={`${h.active.name} · ${h.active.pctDone}% done vs ${h.active.pctExpected}% planned`}

@@ -5,6 +5,7 @@ import { getDb, mongoConfigured } from "./data/store";
 import { delayAnalysis } from "./delay";
 import { projectIssues } from "./issues";
 import { projectHealth } from "./metrics";
+import { nDays } from "./dates";
 
 const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -28,7 +29,7 @@ export function draftReport(projectId: string): { status: "Green" | "Amber" | "R
   }
   if (h.criticalBugIds.length && !issues.some((i) => i.kind === "quality")) clientRisks.push(`${h.criticalBugIds.length} critical defects are being fixed before release.`);
   if (deps.some((x) => x.dueDate && x.dueDate < company.today)) clientRisks.push(`${deps.filter((x) => x.dueDate && x.dueDate < company.today).length} items we depend on are overdue (listed below).`);
-  if (best?.key === "borrow") nextSteps.unshift(`We are adding capacity to the team to recover the schedule (forecast: ${best.newSlipDays! <= 0 ? "back to the agreed date" : `${best.newSlipDays} days late instead of ${h.active.slipDays}`}).`);
+  if (best?.key === "borrow") nextSteps.unshift(`We are adding capacity to the team to recover the schedule (forecast: ${best.newSlipDays! <= 0 ? "back to the agreed date" : `${nDays(best.newSlipDays!)} late instead of ${h.active.slipDays}`}).`);
   if (best?.key === "scope") nextSteps.unshift(`We propose moving lower-priority items to the next milestone so ${h.active.name} lands on the agreed date.`);
   if (best?.key === "rebalance") nextSteps.unshift("We are rebalancing the team so key people focus on this release.");
   if (h.active.slipDays > 0 && !best) nextSteps.push("We will propose a revised plan and date in our next call.");

@@ -5,6 +5,7 @@ import { company } from "@/lib/data/seed";
 import { nameMap } from "@/lib/records";
 import type { DelayAnalysis } from "@/lib/delay";
 import type { SkillCoverage } from "@/lib/skills";
+import { nDays } from "@/lib/dates";
 
 const CAUSE_ICON: Record<string, string> = { pace: "◷", blocked: "⛔", rework: "✖", overload: "▲", review: "⏳" };
 
@@ -24,7 +25,7 @@ export function DelayPanel({ d }: { d: DelayAnalysis }) {
             {late ? `Forecast is ${d.slipDays} days past the due date. Causes are measured from Jira and GitHub; each fix is checked with the same forecast.` : "No slip forecast. Watch these signals."}
           </p>
         </div>
-        {late && <span className="rounded-full bg-crit/10 px-2.5 py-1 text-xs font-semibold text-crit-ink">{d.slipDays} days late</span>}
+        {late && <span className="rounded-full bg-crit/10 px-2.5 py-1 text-xs font-semibold text-crit-ink">{nDays(d.slipDays)} late</span>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -76,7 +77,7 @@ export function DelayPanel({ d }: { d: DelayAnalysis }) {
           ) : (
             <ol className="space-y-3">
               {d.options.map((o, i) => {
-                const lands = o.newSlipDays === null ? null : o.newSlipDays <= 0 ? "on time" : `${o.newSlipDays} days late`;
+                const lands = o.newSlipDays === null ? null : o.newSlipDays <= 0 ? "on time" : `${nDays(o.newSlipDays)} late`;
                 return (
                   <li key={o.key} className={`rounded-lg border p-3 ${i === 0 && o.daysSaved ? "border-accent bg-accent-wash/40" : "border-line"}`}>
                     <div className="flex flex-wrap items-center gap-2">

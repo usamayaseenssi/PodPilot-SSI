@@ -202,7 +202,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 </span>
                 <span className={p.reviewWaitDays > 3 ? "font-semibold text-warn-ink" : "text-ink-2"}>
                   {p.github ? (
-                    <a href={p.github.url} target="_blank" rel="noreferrer" className="underline decoration-line underline-offset-2">
+                    <a href={p.github.url} target="_blank" rel="noreferrer" className="text-accent-ink underline-offset-2 hover:underline">
                       {p.reviewWaitDays}d
                     </a>
                   ) : (
@@ -236,7 +236,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 <tr key={i.id} className="border-b border-line last:border-0">
                   <td className="py-1.5">
                     {i.jira ? (
-                      <a href={i.jira.url} target="_blank" rel="noreferrer" className="font-medium text-ink underline decoration-line underline-offset-2 hover:text-accent-ink">
+                      <a href={i.jira.url} target="_blank" rel="noreferrer" className="font-medium text-accent-ink underline-offset-2 hover:underline">
                         {i.id}
                       </a>
                     ) : (

@@ -15,6 +15,7 @@ import { analysts, reviseFinding, runAnalyst } from "./analysts";
 import { runChaser } from "./chaser";
 import { createContext, pace, type RunContext } from "./context";
 import { verify } from "./critic";
+import { nDays } from "../dates";
 
 export type PlannedAction = Action & { whatIf?: ReturnType<typeof whatIfAddPerson> };
 
@@ -111,7 +112,7 @@ async function planActions(ctx: RunContext, risks: Risk[], findings: Finding[]):
         lent.add(best.person.id);
         const home = best.home ? projectOf(best.home.projectId) : undefined;
         const crossPd = home ? home.pdId !== p.pdId : false;
-        const days = `${best.target.before.slipDays}→${Math.max(best.target.after.slipDays, 0)} days late`;
+        const days = `${best.target.before.slipDays}→${nDays(Math.max(best.target.after.slipDays, 0))} late`;
         add({
           riskId: r.id, projectId: p.id, ownerId: p.pdId, approverPdId: crossPd ? home!.pdId : undefined, whatIf: best,
           title: crossPd
@@ -142,7 +143,7 @@ function simulatedBrief(scope: Scope, risks: Risk[], actions: PlannedAction[], f
   const lines: string[] = [];
   const r = pdRollup(scope.id);
   lines.push(
-    `Today's brief for ${nameOf(scope.id)}: ${r.health.length} projects, ${r.lateProjects} late (${r.daysLate} days late in total), on-time milestones ${r.onTimePct}%.`,
+    `Today's brief for ${nameOf(scope.id)}: ${r.health.length} projects, ${r.lateProjects} late (${nDays(r.daysLate)} late in total), on-time milestones ${r.onTimePct}%.`,
   );
   for (const k of risks.slice(0, 4)) lines.push(`- ${k.headline} [${cite(k)}]`);
   const own = actions.filter((a) => !a.approverPdId).slice(0, 3);

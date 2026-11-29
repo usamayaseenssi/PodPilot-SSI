@@ -13,6 +13,7 @@ import { allocationPct, idleCapacity, pdRollup, projectHealth, whatIfAddPerson }
 import { servers } from "@/lib/tools/registry";
 import { ensureView } from "@/lib/view";
 import fileResults from "../../eval/results.json";
+import { nDays } from "@/lib/dates";
 
 const nameOf = (id: string) => company.people.find((p) => p.id === id)?.name ?? id;
 const first = (id: string) => nameOf(id).split(" ")[0];
@@ -59,7 +60,7 @@ export default async function Home() {
       text: "Free capacity on one PD's projects could rescue another PD's late milestone, but nobody sees both sides.",
       example:
         sana && sanaMove
-          ? `Sana is ${sana.freePct}% free on Orion while Atlas is ${atlas.active.slipDays} days late. With her, Atlas is forecast ${sanaMove.target.after.slipDays <= 0 ? "on time" : `${sanaMove.target.after.slipDays} days late`}.`
+          ? `Sana is ${sana.freePct}% free on Orion while Atlas is ${nDays(atlas.active.slipDays)} late. With her, Atlas is forecast ${sanaMove.target.after.slipDays <= 0 ? "on time" : `${nDays(sanaMove.target.after.slipDays)} late`}.`
           : "Idle QA time on one project while another misses its date.",
     },
   ];
@@ -72,9 +73,9 @@ export default async function Home() {
   ];
 
   const benefits = [
-    ["See a slip while there is still time", "The forecast uses measured pace against remaining work, not the last report.", `Atlas: ${atlas.active.slipDays} days late with ${atlas.active.daysToDue} days left to act.`],
+    ["See a slip while there is still time", "The forecast uses measured pace against remaining work, not the last report.", `Atlas: ${nDays(atlas.active.slipDays)} late with ${atlas.active.daysToDue} days left to act.`],
     ["No more chasing updates for the weekly report", "The brief is assembled from the systems at 08:00; the status report is drafted from the same data.", "Status reports page drafts each client report for you to edit."],
-    ["Fixes you can trust before you commit", "Every recovery option is re-run through the same forecast: days saved, and what happens to the project the person comes from.", sanaMove ? `Borrowing Sana: ${atlas.active.slipDays} → ${Math.max(0, sanaMove.target.after.slipDays)} days late; Orion keeps its plan.` : ""],
+    ["Fixes you can trust before you commit", "Every recovery option is re-run through the same forecast: days saved, and what happens to the project the person comes from.", sanaMove ? `Borrowing Sana: ${atlas.active.slipDays} → ${nDays(Math.max(0, sanaMove.target.after.slipDays))} late; Orion keeps its plan.` : ""],
     ["Statuses anyone can check by hand", "Red, Amber and Green come from 8 fixed rules on the records, shown on every project. No model decides a status.", "Each project page lists the rules and which ones fired."],
     ["Claims backed by evidence", "Every finding cites the Jira issues, pull requests, people or notes behind it, and the Critic checks them.", `On ${ev.companies} random test companies: ${ev.recall}% of planted problems found, ${ev.precision}% of reports correct.`],
     ["Leads see their team, not a report about it", "The team lead view shows stuck work, the review queue, load and leave for one project.", "Built from the same data the PD sees, so lead and PD talk about the same facts."],
@@ -242,7 +243,7 @@ export default async function Home() {
                 ))}
               </ul>
               <div className="mt-4 border-t border-line pt-3 text-xs text-ink-2">
-                {r.lateProjects ? `${r.lateProjects} late · ${r.daysLate} days late in total` : "Everything on time"}
+                {r.lateProjects ? `${r.lateProjects} late · ${nDays(r.daysLate)} late in total` : "Everything on time"}
               </div>
             </Link>
           ))}

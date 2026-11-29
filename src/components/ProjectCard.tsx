@@ -6,6 +6,7 @@ import { canRequestHelp } from "@/lib/escalation";
 import { burnupSpark } from "@/lib/charts";
 import { company } from "@/lib/data/seed";
 import type { ProjectHealth } from "@/lib/metrics";
+import { nDays } from "@/lib/dates";
 
 function Progress({ label, value, marker, markerLabel, color = "var(--accent)" }: { label: string; value: number; marker: number; markerLabel: string; color?: string }) {
   return (
@@ -60,7 +61,7 @@ export function ProjectCard({ h, pdId, names, color }: { h: ProjectHealth; pdId:
         <div>
           <div className="text-xs text-ink-2">{h.active.name}</div>
           <div className={`tabular mt-0.5 text-lg font-semibold ${late ? "text-crit-ink" : "text-good-ink"}`}>
-            {late ? `${h.active.slipDays} days late` : `${-h.active.slipDays} days early`}
+            {late ? `${nDays(h.active.slipDays)} late` : h.active.slipDays === 0 ? "On time" : `${nDays(-h.active.slipDays)} early`}
           </div>
         </div>
         <div className="w-28">

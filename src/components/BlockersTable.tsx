@@ -73,7 +73,7 @@ export function BlockersTable({ rows, names, projects }: { rows: Blocker[]; name
                 </td>
                 <td className="max-w-[280px]">
                   {r.url ? (
-                    <a href={r.url} target="_blank" rel="noreferrer" className="font-medium text-ink underline decoration-line underline-offset-2 hover:text-accent-ink">
+                    <a href={r.url} target="_blank" rel="noreferrer" className="font-medium text-accent-ink underline-offset-2 hover:underline">
                       {r.id}
                     </a>
                   ) : (

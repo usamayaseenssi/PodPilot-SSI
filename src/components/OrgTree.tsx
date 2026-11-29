@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Avatar, StatusPill } from "@/components/kit";
 import { company } from "@/lib/data/seed";
 import { allocationPct, projectHealth } from "@/lib/metrics";
+import { nDays } from "@/lib/dates";
 
 export function OrgTree({ pdId, colorOf }: { pdId: string; colorOf: (projectId: string) => string }) {
   const pd = company.people.find((p) => p.id === pdId)!;
@@ -41,7 +42,7 @@ export function OrgTree({ pdId, colorOf }: { pdId: string; colorOf: (projectId: 
                     <StatusPill status={h.computedStatus} />
                   </div>
                   <div className="text-[11px] text-ink-2">
-                    {h.active.slipDays > 0 ? `${h.active.slipDays} days late` : "on time"} · {team.length} people
+                    {h.active.slipDays > 0 ? `${nDays(h.active.slipDays)} late` : "on time"} · {team.length} people
                     {lead ? ` · lead ${lead.p.name.split(" ")[0]}` : ""}
                   </div>
                 </Link>

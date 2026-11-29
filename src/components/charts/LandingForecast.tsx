@@ -5,6 +5,7 @@
 import { useState } from "react";
 import type { LandingRow } from "@/lib/charts";
 import { StatusBadge, fmtDate } from "@/components/ui";
+import { nDays } from "@/lib/dates";
 
 const DAY = 86_400_000;
 const t = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
@@ -55,7 +56,7 @@ export function LandingForecast({ rows, today, links }: { rows: LandingRow[]; to
                 <td>{fmtDate(r.early)}</td>
                 <td>{fmtDate(r.likely)}</td>
                 <td>{fmtDate(r.late)}</td>
-                <td>{r.slipDays > 0 ? `${r.slipDays} days late` : `${-r.slipDays} days early`}</td>
+                <td>{r.slipDays > 0 ? `${nDays(r.slipDays)} late` : r.slipDays === 0 ? "on time" : `${nDays(-r.slipDays)} early`}</td>
               </tr>
             ))}
           </tbody>
@@ -95,7 +96,7 @@ export function LandingForecast({ rows, today, links }: { rows: LandingRow[]; to
                   onFocus={() => setHover(r.projectId)}
                   onBlur={() => setHover(null)}
                   tabIndex={0}
-                  aria-label={`${r.name}: due ${fmtDate(r.due)}, likely landing ${fmtDate(r.likely)}, ${isLate ? `${r.slipDays} days late` : "on time"}.`}
+                  aria-label={`${r.name}: due ${fmtDate(r.due)}, likely landing ${fmtDate(r.likely)}, ${isLate ? `${nDays(r.slipDays)} late` : "on time"}.`}
                 >
                   <svg viewBox={`0 0 ${W} 40`} className="h-10 w-full overflow-visible" role="img" aria-hidden="true">
                     {ticks.map((d) => (

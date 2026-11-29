@@ -6,6 +6,7 @@ import { company } from "./data/seed";
 import { delayAnalysis } from "./delay";
 import { allocationPct, isWatermelon, projectHealth } from "./metrics";
 import { skillCoverage } from "./skills";
+import { nDays } from "./dates";
 
 export type IssueKind = "slip" | "status" | "commitment" | "effort" | "review" | "overload" | "skills" | "quality" | "capacity";
 export type IssueSeverity = "high" | "medium" | "low" | "opportunity";
@@ -40,9 +41,9 @@ export function projectIssues(projectId: string): ProjectIssue[] {
     push({
       kind: "slip",
       severity: h.active.slipDays > 5 ? "high" : "medium",
-      title: `${h.active.name} lands ${h.active.slipDays} days late`,
+      title: `${h.active.name} lands ${nDays(h.active.slipDays)} late`,
       why: `${d.velocity} pts/week delivered, ${d.needed ?? "more"} needed${causes.length ? `; slowed by ${causes.join(" and ")}` : ""}.`,
-      fix: best ? `${best.title}: lands ${best.newSlipDays! <= 0 ? "on time" : `${best.newSlipDays} days late`}.` : "Re-baseline the date with the client.",
+      fix: best ? `${best.title}: lands ${best.newSlipDays! <= 0 ? "on time" : `${nDays(best.newSlipDays!)} late`}.` : "Re-baseline the date with the client.",
       evidence: [h.active.milestoneId, ...d.drivers.flatMap((x) => (x.key === "blocked" || x.key === "rework" ? x.evidence : []))],
     });
   }
@@ -136,7 +137,7 @@ export function projectIssues(projectId: string): ProjectIssue[] {
         kind: "skills",
         severity: "medium",
         title: `Skill gap: ${c.skill}`,
-        why: `Needs level ${c.min}; the best on the team is ${c.best || "none"}.`,
+        why: c.best ? `Needs level ${c.min}; the best on the team is level ${c.best}.` : `Needs level ${c.min}; nobody on the team has it.`,
         fix: c.outside.length ? `Borrow ${c.outside[0].name} (level ${c.outside[0].level}, ${c.outside[0].freePct}% free).` : "Hire, train, or ask another PD to lend someone.",
         evidence: c.inTeam.map((x) => x.id).slice(0, 3),
       });
