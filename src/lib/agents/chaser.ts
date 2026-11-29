@@ -65,7 +65,7 @@ async function personaAnswer(ctx: RunContext, t: Target, question: string, turn:
       const out = await complete(
         `You are ${t.person.name}, ${t.person.role} at Aurora Tech Partners (a fictional company). A delivery assistant is messaging you. Reply like a busy colleague on chat: one or two short sentences, plain, sometimes vague. ${known ? `Things only you know: ${known}` : "Nothing is blocking you; things are just slow."} Your open work: ${myWork.join("; ") || "none"}.`,
         question,
-        160,
+        500,
         "fast",
       );
       if (out.text.trim()) return out.text.trim();

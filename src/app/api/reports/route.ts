@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       const out = await complete(
         "You edit weekly client status reports for a software delivery firm. Improve clarity and tone for a client audience. Keep every fact, number, date and section heading exactly; do not add facts. Plain text, same structure.",
         text,
-        900,
+        2500,
         "smart",
       );
       const polished = out.text.trim();

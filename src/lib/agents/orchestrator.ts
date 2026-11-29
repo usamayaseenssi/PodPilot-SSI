@@ -91,6 +91,7 @@ async function planActions(ctx: RunContext, risks: Risk[], findings: Finding[]):
   const actions: PlannedAction[] = [];
   const lent = new Set<string>();
   const add = (a: Omit<PlannedAction, "id">) => {
+    if (actions.some((x) => x.projectId === a.projectId && x.title === a.title)) return; // same fix found twice
     const action = { ...a, id: `act-${actions.length + 1}` };
     actions.push(action);
     ctx.emit(A, "action", `${action.title} → owner ${nameOf(action.ownerId)}${action.approverPdId ? ` (needs ${nameOf(action.approverPdId)}'s OK)` : ""}`, action);
@@ -361,7 +362,7 @@ async function scenarioOps(ctx: RunContext, cb: NonNullable<RunOptions["curvebal
       const out = await complete(
         `Convert a delivery event into JSON data changes. Reply ONLY with {"ops":[...]} where each op is one of: {"type":"remove-person","personId":"..."}, {"type":"shift-due","projectId":"...","days":-7}, {"type":"incident","projectId":"...","bugs":3}, {"type":"scope-add","projectId":"...","points":20}. People: ${company.people.map((p) => `${p.id}=${p.name}`).join(", ")}. Projects: ${company.projects.map((p) => `${p.id}=${p.name}/${p.client}`).join(", ")}.`,
         text,
-        400,
+        1200,
         "fast",
       );
       const parsed = parseJson<{ ops: ScenarioOp[] }>(out.text)?.ops ?? [];

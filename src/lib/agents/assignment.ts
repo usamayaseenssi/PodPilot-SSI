@@ -16,7 +16,7 @@ async function modelPick(skill: string, candidates: Candidate[]): Promise<{ pers
     const out = await complete(
       `Pick who should do this work from the candidates below, and say why in one short sentence for their team lead. Return ONLY JSON: {"personId":"...","reason":"..."}. You may only pick a personId from this exact list.`,
       JSON.stringify(candidates.map((c) => ({ personId: c.personId, name: c.name, skill, score: c.score, notes: c.reasons }))),
-      250,
+      800,
       "fast",
     );
     const r = PickSchema.safeParse(parseJson<unknown>(out.text));

@@ -205,7 +205,7 @@ export async function chat(
   throw new Error(errors.slice(-3).join(" | "));
 }
 
-export async function complete(system: string, user: string, maxTokens = 900, role: ModelRole = "smart"): Promise<ChatOutcome & { text: string }> {
+export async function complete(system: string, user: string, maxTokens = 2000, role: ModelRole = "smart"): Promise<ChatOutcome & { text: string }> {
   const out = await chat(role, {
     max_tokens: maxTokens,
     messages: [
@@ -239,14 +239,14 @@ export async function runToolAgent(opts: {
   const finish = async (text: string) => {
     if (!opts.requireJson || parseJson(text) !== null) return { text, ...used };
     messages.push({ role: "user", content: "Reply again with ONLY the JSON object described in your instructions. No prose, no code fences." });
-    const out = await chat("fast", { max_tokens: 1200, messages }, { provider: used.provider || undefined });
+    const out = await chat("fast", { max_tokens: 2000, messages, tools, tool_choice: "none" }, { provider: used.provider || undefined });
     return { text: out.completion.choices[0]?.message?.content ?? "", provider: out.provider, model: out.model };
   };
   for (let step = 0; step < (opts.maxSteps ?? 5); step++) {
     // The first turn may go to any provider; later turns stay on it.
     // A new conversation takes whichever provider is free within a few seconds (overflow goes to
     // the next provider); once started it waits for its own provider.
-    const out = await chat("fast", { max_tokens: 1200, messages, tools }, used.provider ? { provider: used.provider } : { maxWaitMs: 3_000 });
+    const out = await chat("fast", { max_tokens: 2000, messages, tools }, used.provider ? { provider: used.provider } : { maxWaitMs: 3_000 });
     used = { provider: out.provider, model: out.model };
     const msg = out.completion.choices[0]?.message;
     if (!msg) break;
@@ -269,8 +269,9 @@ export async function runToolAgent(opts: {
       messages.push({ role: "tool", tool_call_id: tc.id, content });
     }
   }
+  // Bedrock-backed gateways reject a history with tool calls unless tools are sent too; "none" forbids new calls.
   messages.push({ role: "user", content: "Stop calling tools and give your final answer now." });
-  const out = await chat("fast", { max_tokens: 1200, messages }, { provider: used.provider || undefined });
+  const out = await chat("fast", { max_tokens: 2000, messages, tools, tool_choice: "none" }, { provider: used.provider || undefined });
   used = { provider: out.provider, model: out.model };
   const text = out.completion.choices[0]?.message?.content ?? "";
   messages.push({ role: "assistant", content: text });

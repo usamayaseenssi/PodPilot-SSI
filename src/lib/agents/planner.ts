@@ -38,7 +38,7 @@ async function modelBreakdown(item: ExtractedItem, projectId: string): Promise<{
     const out = await complete(
       `Break this client request into 1-3 sub-tasks for a software team, only splitting if it genuinely spans more than one skill or is more than about 3 days of work (${SPLIT_ABOVE_HOURS}+ hours). Return ONLY JSON: {"subtasks":[{"title":"...", "skill":"one skill word", "share":0-1}]}. Shares must add up to 1. The project's required skills: ${(project.requiredSkills ?? []).map((s) => s.skill).join(", ")}.`,
       `Request: ${item.summary} (about ${item.mostLikelyHours} hours of work for an expert, complexity ${item.complexity}/5)`,
-      400,
+      1500,
       "smart",
     );
     const parsed = parseJson<unknown>(out.text);
