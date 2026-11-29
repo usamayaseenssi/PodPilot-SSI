@@ -282,6 +282,9 @@ export default async function Home() {
               Open a dashboard
             </a>
           </div>
+          <a href="/demo/podpilot-demo.mp4" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-accent-ink hover:underline">
+            Or watch the 3-minute demo video
+          </a>
         </div>
 
         <figure className="card p-5" aria-label="Example: reported status against the data">
