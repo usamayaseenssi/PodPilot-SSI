@@ -22,6 +22,9 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
   const load = teamLoad(ids);
   const matrix = skillsMatrix(ids);
   const over = load.filter((l) => l.total > 100);
+  // What needs a decision first: over-booked, then free capacity, then everyone exactly at 100%.
+  const group = (t: number) => (t > 100 ? 0 : t < 100 ? 1 : 2);
+  const byAttention = [...load].sort((a, b) => group(a.total) - group(b.total) || (group(a.total) === 1 ? a.total - b.total : b.total - a.total));
   // Free capacity elsewhere in the company: the people a PD could ask another PD to lend.
   const elsewhere = idleCapacity().filter((c) => !load.some((l) => l.id === c.person.id));
   // Skill finder: every skill in the company, ranked candidates for each; open on this PD's first gap.
@@ -66,14 +69,19 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
         <h2 className="text-[15px] font-semibold text-balance text-ink">
           {load.length} people across your projects; {over.length ? `${over.map((o) => o.name).join(" and ")} ${over.length > 1 ? "are" : "is"} over-booked` : "nobody is over-booked"}
         </h2>
-        <p className="mt-0.5 mb-4 text-xs text-ink-2">Allocation by project, across everything each person works on.</p>
-        <TeamLoad rows={load} projects={projectColors(id)} limit={60} />
+        <p className="mt-0.5 mb-4 text-xs text-ink-2">Allocation by project, across everything each person works on. Over-booked first, then people with free time.</p>
+        <TeamLoad rows={byAttention} projects={projectColors(id)} limit={Math.max(6, byAttention.filter((l) => l.total !== 100).length)} />
       </section>
 
       <section className="card min-w-0 p-5">
         <h2 className="text-[15px] font-semibold text-ink">Who has the skill you need</h2>
         <p className="mt-0.5 mb-4 text-xs text-ink-2">Proficiency from 1 (learning) to 5 (expert), next to each person&apos;s free capacity.</p>
-        <SkillsMatrix skills={matrix.skills} rows={matrix.rows} />
+        <SkillsMatrix skills={matrix.skills} rows={matrix.rows.filter((r) => Object.values(r.levels).some((v) => v > 0))} />
+        {matrix.rows.some((r) => Object.values(r.levels).every((v) => !v)) && (
+          <p className="mt-2 text-[11px] text-ink-2">
+            Not shown, no rated skills in this list: {matrix.rows.filter((r) => Object.values(r.levels).every((v) => !v)).map((r) => `${r.name} (${r.role})`).join(", ")}.
+          </p>
+        )}
       </section>
 
       {elsewhere.length > 0 && (
