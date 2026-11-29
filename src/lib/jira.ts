@@ -41,6 +41,21 @@ export async function createJiraTask(opts: { projectKey: string; summary: string
   return { key: res.key, url: `${base()}/browse/${res.key}`, created: true };
 }
 
+/** Visitors' approvals during judging land in one separate project, never a client's board. */
+export const DEMO_PROJECT_KEY = "PPD";
+
+/** A ticket a visitor's approval creates: always in the demo project, tagged with the client project
+ * it is about (summary prefix + `source-<key>` label) so it reads as that project's work. */
+export function createVisitorTask(opts: { sourceKey: string; summary: string; lines: string[]; labels: string[]; idemKey: string }): Promise<JiraTicket> {
+  return createJiraTask({
+    projectKey: DEMO_PROJECT_KEY,
+    summary: opts.summary.startsWith(`[${opts.sourceKey}]`) ? opts.summary : `[${opts.sourceKey}] ${opts.summary}`,
+    lines: opts.lines,
+    labels: [`source-${opts.sourceKey.toLowerCase()}`, ...opts.labels],
+    idemKey: opts.idemKey,
+  });
+}
+
 export interface LiveIssue {
   key: string;
   summary: string;

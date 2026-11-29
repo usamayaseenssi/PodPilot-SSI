@@ -9,7 +9,7 @@ import { runBrief } from "@/lib/agents/orchestrator";
 import { company } from "@/lib/data/seed";
 import { ensureCompany } from "@/lib/data/store";
 import { delayAnalysis } from "@/lib/delay";
-import { badRequest, parseScope } from "@/lib/guard";
+import { badRequest, clientIp, parseScope, rateLimited } from "@/lib/guard";
 import { projectIssues } from "@/lib/issues";
 import { handleMcpGet, handleMcpPost, type McpServer, type McpTool } from "@/lib/mcp";
 import { pdRollup, scopedProjects } from "@/lib/metrics";
@@ -46,7 +46,7 @@ function toolServer(name: string, scope: Scope): McpServer {
 
 const projectArg = { type: "object" as const, properties: { projectId: { type: "string", description: "Project id, e.g. atlas" } }, required: ["projectId"] };
 
-function podpilotServer(scope: Scope): McpServer {
+function podpilotServer(scope: Scope, ip: string): McpServer {
   const inScope = (projectId: unknown) => {
     const p = scopedProjects(scope).find((x) => x.id === projectId);
     if (!p) throw new Error(`Project ${String(projectId)} is not in scope (${scopedProjects(scope).map((x) => x.id).join(", ")})`);
@@ -101,6 +101,8 @@ function podpilotServer(scope: Scope): McpServer {
       description: "Run the full PodPilot agent team (parallel analysts, interviews, evidence critic, correlator, planner, brief writer) for this scope and return the brief. Takes up to a minute.",
       inputSchema: { type: "object", properties: {} },
       call: async () => {
+        // A full run makes many model calls: the same per-caller limit as the War Room's run button.
+        if (await rateLimited(`run:${ip}`)) throw new Error("Too many runs; try again in a minute.");
         const r = await runBrief(scope, () => {});
         return { mode: r.mode, brief: r.brief, verifiedFindings: r.findings.length, rejectedByCritic: r.rejected.length, risks: r.risks.map((x) => x.headline), actions: r.actions.map((x) => x.title) };
       },
@@ -114,7 +116,7 @@ async function resolve(req: Request, params: Promise<{ server: string }>) {
   const { server } = await params;
   const scope = scopeFrom(req);
   if (!scope) return { error: badRequest("role must be PD with a matching id") };
-  if (server === "podpilot") return { server: podpilotServer(scope) };
+  if (server === "podpilot") return { server: podpilotServer(scope, clientIp(req)) };
   if (!servers.includes(server)) return { error: badRequest(`Unknown server. Available: podpilot, ${servers.join(", ")}`, 404) };
   return { server: toolServer(server, scope) };
 }

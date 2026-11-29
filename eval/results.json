@@ -1,79 +1,76 @@
 {
-  "ranAt": "2026-11-27T08:48:42.571Z",
+  "ranAt": "2026-11-29T07:03:49.595Z",
   "mode": "simulated",
-  "companies": 20,
-  "seeds": "1000-1019",
-  "injected": 137,
-  "decoys": 51,
-  "recall": 96.4,
+  "companies": 10,
+  "seeds": "1000-1009",
+  "injected": 68,
+  "decoys": 26,
+  "recall": 97.1,
   "precision": 100,
   "issuesFoundPerCompany": 6.6,
   "falseAlarmsPerCompany": 0,
   "byType": {
     "slip": {
-      "tp": 26,
+      "tp": 14,
       "fp": 0,
-      "fn": 1,
-      "recall": 96.3,
+      "fn": 0,
+      "recall": 100,
       "precision": 100
     },
     "overload": {
-      "tp": 16,
+      "tp": 9,
       "fp": 0,
       "fn": 0,
       "recall": 100,
       "precision": 100
     },
     "effort": {
-      "tp": 13,
+      "tp": 6,
       "fp": 0,
       "fn": 0,
       "recall": 100,
       "precision": 100
     },
     "review": {
-      "tp": 16,
+      "tp": 8,
       "fp": 0,
       "fn": 0,
       "recall": 100,
       "precision": 100
     },
     "watermelon": {
-      "tp": 17,
+      "tp": 8,
       "fp": 0,
-      "fn": 2,
-      "recall": 89.5,
+      "fn": 0,
+      "recall": 100,
       "precision": 100
     },
     "deps": {
-      "tp": 15,
+      "tp": 7,
       "fp": 0,
       "fn": 0,
       "recall": 100,
       "precision": 100
     },
     "bugs": {
-      "tp": 17,
+      "tp": 8,
       "fp": 0,
       "fn": 0,
       "recall": 100,
       "precision": 100
     },
     "promise": {
-      "tp": 12,
+      "tp": 6,
       "fp": 0,
       "fn": 2,
-      "recall": 85.7,
+      "recall": 75,
       "precision": 100
     }
   },
   "misses": [
-    "company 1000: missed watermelon:p5",
     "company 1002: missed promise:p3",
-    "company 1008: missed promise:p5",
-    "company 1015: missed slip:p5",
-    "company 1018: missed watermelon:p5"
+    "company 1008: missed promise:p5"
   ],
   "falseAlarms": [],
-  "durationMs": 1083
+  "durationMs": 417
 }

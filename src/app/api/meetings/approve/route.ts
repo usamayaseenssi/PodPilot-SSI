@@ -6,12 +6,11 @@
 import { company } from "@/lib/data/seed";
 import { ensureCompany } from "@/lib/data/store";
 import { badRequest } from "@/lib/guard";
-import { createJiraTask, jiraConfigured } from "@/lib/jira";
+import { createVisitorTask, jiraConfigured } from "@/lib/jira";
 import { getChangeCard, saveChangeCard } from "@/lib/meetings";
 import { sessionIdFrom } from "@/lib/session";
 import { callTool } from "@/lib/tools/registry";
 
-const DEMO_PROJECT_KEY = "PPD";
 const personName = (id?: string) => (id ? (company.people.find((p) => p.id === id)?.name ?? id) : "unassigned");
 
 export async function POST(req: Request) {
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
   try {
     subtasks = await Promise.all(
       card.subtasks.map(async (s) => {
-        const summary = `[${project.key}] ${s.title}`;
+        const summary = s.title;
         const lines = [
           `From ${company.people.find((p) => p.id === card.pdId)?.name}'s client meeting update for ${project.name} (${project.client}).`,
           `"${card.quote}"`,
@@ -39,12 +38,12 @@ export async function POST(req: Request) {
           `${s.reason ?? ""}`,
           "Fictional demo data.",
         ];
-        const labels = [`source-${project.key.toLowerCase()}`, `card-${card.id}`, `person-${s.personId}`, `session-${sid.slice(0, 8)}`];
+        const labels = [`card-${card.id}`, `person-${s.personId}`, `session-${sid.slice(0, 8)}`];
         if (jiraConfigured()) {
-          const t = await createJiraTask({ projectKey: DEMO_PROJECT_KEY, summary, lines, labels, idemKey: `wf2-${sid.slice(0, 8)}-${card.id}-${s.id}` });
+          const t = await createVisitorTask({ sourceKey: project.key, summary, lines, labels, idemKey: `wf2-${sid.slice(0, 8)}-${card.id}-${s.id}` });
           return { ...s, jira: { key: t.key, url: t.url } };
         }
-        const sim = callTool("jira.create_issue", { projectId: card.projectId, title: summary, assigneeId: s.personId }, requester) as { key: string };
+        const sim = callTool("jira.create_issue", { projectId: card.projectId, title: `[${project.key}] ${summary}`, assigneeId: s.personId }, requester) as { key: string };
         return { ...s, jira: { key: sim.key, url: "" } };
       }),
     );

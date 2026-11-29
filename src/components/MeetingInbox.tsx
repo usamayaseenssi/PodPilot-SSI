@@ -265,7 +265,7 @@ export function MeetingInbox({ leadId }: { leadId: string }) {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Add a loyalty points banner to checkout"
             maxLength={200}
-            className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
+            className="w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink sm:w-auto sm:flex-1"
           />
           <label className="flex items-center gap-1 text-xs text-ink-2">
             Most likely

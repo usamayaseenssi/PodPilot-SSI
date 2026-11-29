@@ -1,12 +1,12 @@
 // POST /api/escalations/approve {requestId, pdId, decision: "approve" | "decline", reason?}
-// The lending PD answers a request. Approve creates a real Jira task in the borrowing project when
+// The lending PD answers a request. Approve creates a real Jira task for the borrowing project (in the demo project PPD) when
 // Jira is configured (idempotent), drafts messages to both PDs, and applies the move to this
 // session's data. Only the PD who owns the person's home project can answer.
 import { company } from "@/lib/data/seed";
 import { ensureCompany } from "@/lib/data/store";
 import { buildLendRequest } from "@/lib/escalation";
 import { badRequest, parseScope } from "@/lib/guard";
-import { createJiraTask, jiraConfigured } from "@/lib/jira";
+import { createVisitorTask, jiraConfigured } from "@/lib/jira";
 import { homePdOf, idleCapacity, whatIfAddPerson } from "@/lib/metrics";
 import { sessionIdFrom } from "@/lib/session";
 import { callTool } from "@/lib/tools/registry";
@@ -42,10 +42,10 @@ export async function POST(req: Request) {
   const summary = `Onboard ${option.person.name} (${option.freePct}%) to ${project.name} until the milestone ships`;
   const requester = { role: "PD" as const, id: project.pdId };
   let ticket: { key: string; url?: string; real: boolean };
-  if (jiraConfigured() && project.jira) {
+  if (jiraConfigured()) {
     try {
-      const t = await createJiraTask({
-        projectKey: project.jira.key,
+      const t = await createVisitorTask({
+        sourceKey: project.key,
         summary,
         lines: [
           `Requested by ${nameOf(r.fromPdId)}; approved by ${nameOf(approver.id)} (lending PD) in PodPilot.`,

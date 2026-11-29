@@ -11,6 +11,11 @@ export async function sessionId(): Promise<string> {
 
 export function sessionIdFrom(req: Request): string {
   const m = /(?:^|;\s*)pp_sid=([^;]+)/.exec(req.headers.get("cookie") ?? "");
-  const v = m ? decodeURIComponent(m[1]) : "";
+  let v = "";
+  try {
+    v = m ? decodeURIComponent(m[1]) : "";
+  } catch {
+    // malformed escape in the cookie: treat as no session rather than failing the request
+  }
   return SAFE.test(v) ? v : "anonymous";
 }

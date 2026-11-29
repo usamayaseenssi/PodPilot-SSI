@@ -78,6 +78,27 @@ async function personaAnswer(ctx: RunContext, t: Target, question: string, turn:
   return turn === 0 ? sentences[0] : sentences.slice(1).join(" ") || "That's it, really.";
 }
 
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const sentencesOf = (t: string) => t.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+
+/** The two replies as one quote, without the sentences the second reply only repeats. */
+function joinAnswers(a1: string, a2: string): string {
+  const said = norm(a1);
+  const fresh = sentencesOf(a2).filter((x) => !said.includes(norm(x)));
+  return [a1, ...fresh].join(" ");
+}
+
+/** Shorten at a sentence (or word) boundary, never mid-word. */
+function clip(t: string, max: number): string {
+  if (t.length <= max) return t;
+  let out = "";
+  for (const x of sentencesOf(t)) {
+    if ((out + " " + x).trim().length > max - 1) break;
+    out = (out + " " + x).trim();
+  }
+  return out ? `${out}…` : `${t.slice(0, t.lastIndexOf(" ", max - 1))}…`;
+}
+
 export async function runChaser(ctx: RunContext, nextId: () => string): Promise<Finding[]> {
   const ids = scopedProjects(ctx.scope).map((p) => p.id);
   const targets = pickTargets(ids);
@@ -102,14 +123,14 @@ export async function runChaser(ctx: RunContext, nextId: () => string): Promise<
       const a2 = await personaAnswer(ctx, t, follow, 1);
       ctx.emit(P, "message", `${t.person.name}: ${a2}`, { conversationId: conv.id });
       conv.turns.push({ from: "Persona", text: a2 });
-      answer = `${a1} ${a2}`;
+      answer = joinAnswers(a1, a2);
     }
     const revealed = reveals(a1);
     if (revealed) conv.revealed = answer;
     company.conversations.push(conv);
     if (revealed) {
       const project = company.projects.find((p) => p.id === t.projectId)!;
-      const quote = answer.length > 220 ? `${answer.slice(0, 217)}…` : answer;
+      const quote = clip(answer, 220);
       findings.push({
         id: nextId(),
         agent: C,

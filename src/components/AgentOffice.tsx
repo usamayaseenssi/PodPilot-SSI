@@ -443,6 +443,7 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
         </div>
       </div>
 
+      <p className="mb-1 text-[11px] text-ink-2 sm:hidden">Swipe sideways to see the whole office.</p>
       <div className="overflow-x-auto rounded-xl border border-line bg-surface-2/40">
         <svg viewBox="0 0 700 470" className="min-w-[640px]" role="img" aria-label="Agent office: agents fetch data from Jira, GitHub and other stations, hand work desk to desk, and deliver the brief to the PD">
           <polygon points={zone(0, 0, 16.5, 12.2)} fill="var(--surface)" stroke="var(--line)" />

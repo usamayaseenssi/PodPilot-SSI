@@ -1,11 +1,12 @@
 // /api/decisions: approve, edit-then-approve, or dismiss an issue's recommended fix.
 //   GET   this session's decisions
 //   POST  {key, projectId, action: "approve"|"dismiss", title, text, reason?}
-// Approve creates a real Jira task in the project (idempotent) when Jira is configured.
+// Approve creates a real Jira task (idempotent) when Jira is configured -- in the demo project PPD,
+// tagged with the client project, never on the client's own board.
 import { company } from "@/lib/data/seed";
 import { ensureCompany } from "@/lib/data/store";
-import { badRequest } from "@/lib/guard";
-import { createJiraTask, jiraConfigured } from "@/lib/jira";
+import { badRequest, clientIp, rateLimited } from "@/lib/guard";
+import { createVisitorTask, jiraConfigured } from "@/lib/jira";
 import { sessionIdFrom } from "@/lib/session";
 import { listDecisions, saveDecision, type Decision } from "@/lib/workflow";
 
@@ -26,10 +27,11 @@ export async function POST(req: Request) {
   const decision: Decision = { sessionId: sid, key: b.key.slice(0, 120), projectId: project.id, status: b.action === "approve" ? "approved" : "dismissed", title, text, reason: b.reason ? String(b.reason).slice(0, 300) : undefined, at: new Date().toISOString() };
 
   if (b.action === "approve") {
-    if (jiraConfigured() && project.jira) {
+    if (await rateLimited(`decisions:${clientIp(req)}`, 10, 60_000)) return badRequest("Too many approvals; try again in a minute.", 429);
+    if (jiraConfigured()) {
       try {
-        const t = await createJiraTask({
-          projectKey: project.jira.key,
+        const t = await createVisitorTask({
+          sourceKey: project.key,
           summary: `${title}: ${text}`.slice(0, 250),
           lines: [`Action approved by the PD in PodPilot.`, `Issue: ${title}`, `Action: ${text}`, "Fictional demo data."],
           labels: [`session-${sid.slice(0, 8)}`],
