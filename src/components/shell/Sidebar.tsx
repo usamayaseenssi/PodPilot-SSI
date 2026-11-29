@@ -86,6 +86,7 @@ const ICONS = {
   whatif: "M4 4h6v6H4zM14 14h6v6h-6zM10 7h4a3 3 0 013 3v4M7 10v4a3 3 0 003 3h4",
   report: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
   proof: "M9 12l2 2 4-4M12 22a10 10 0 100-20 10 10 0 000 20z",
+  meetings: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM8 9h8M8 13h5",
 };
 
 function NavItem({ href, label, icon, active, badge }: { href: string; label: string; icon: string; active: boolean; badge?: ReactNode }) {
@@ -166,6 +167,7 @@ export function Sidebar({ data }: { data: ShellData }) {
         {lead ? (
           <>
             <NavItem href={leadBase} label="My team today" icon={ICONS.overview} active={path === leadBase} />
+            <NavItem href={`${leadBase}#requests`} label="Client requests" icon={ICONS.meetings} active={false} />
             <NavItem href={`${leadBase}#stuck`} label="Stuck work" icon={ICONS.blockers} active={false} />
             <NavItem href={`${leadBase}#reviews`} label="Review queue" icon={ICONS.report} active={false} />
             <NavItem href={`${leadBase}#team`} label="Team load & leave" icon={ICONS.people} active={false} />
@@ -184,6 +186,7 @@ export function Sidebar({ data }: { data: ShellData }) {
             <NavItem href={`${base}/people`} label="People & skills" icon={ICONS.people} active={path === `${base}/people`} />
             <NavItem href={`${base}/blockers`} label="Blockers" icon={ICONS.blockers} active={path === `${base}/blockers`} />
             <NavItem href={`${base}/agents`} label="Agent team" icon={ICONS.agents} active={path === `${base}/agents`} />
+            <NavItem href={`${base}/meetings`} label="Client meetings" icon={ICONS.meetings} active={path === `${base}/meetings`} />
             <NavItem href={`${base}/what-if`} label="What-If" icon={ICONS.whatif} active={path === `${base}/what-if`} />
             <NavItem href={`${base}/reports`} label="Status reports" icon={ICONS.report} active={path.startsWith(`${base}/reports`)} />
           </>

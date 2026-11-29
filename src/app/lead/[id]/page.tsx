@@ -9,6 +9,7 @@ import { company } from "@/lib/data/seed";
 import { latestRun } from "@/lib/data/store";
 import { leadView, STUCK_AFTER_DAYS } from "@/lib/lead";
 import { ensureView } from "@/lib/view";
+import { MeetingInbox } from "@/components/MeetingInbox";
 
 const SEV_STYLE = { high: "bg-crit/10 text-crit-ink", medium: "bg-warn/15 text-warn-ink", low: "bg-surface-2 text-ink-2", opportunity: "bg-good/10 text-good-ink" } as const;
 
@@ -122,6 +123,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           </ul>
         </Panel>
       )}
+
+      <MeetingInbox leadId={lead.id} />
 
       <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <section id="stuck" className="scroll-mt-6">
