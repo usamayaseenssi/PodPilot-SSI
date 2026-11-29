@@ -2,6 +2,7 @@
 // opens a dashboard afterwards knows why each panel is there. Every example is computed from the
 // demo company's records, so the page never drifts from what the dashboards show.
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Avatar, StatusPill } from "@/components/kit";
 import { fmtDate } from "@/components/ui";
 import { analysts } from "@/lib/agents/analysts";
@@ -14,6 +15,113 @@ import { servers } from "@/lib/tools/registry";
 import { ensureView } from "@/lib/view";
 import fileResults from "../../eval/results.json";
 import { nDays } from "@/lib/dates";
+
+/** Today → due date → likely landing, to scale. */
+function SlipTimeline({ toDue, late }: { toDue: number; late: number }) {
+  const span = Math.max(1, toDue + Math.max(0, late));
+  const dueAt = (toDue / span) * 100;
+  return (
+    <div role="img" aria-label={`${nDays(toDue)} to the due date; forecast ${nDays(late)} after it`}>
+      <div className="relative h-2.5 rounded-full bg-surface-2">
+        <div className="absolute inset-y-0 left-0 rounded-l-full bg-accent/70" style={{ width: `${dueAt}%` }} />
+        {late > 0 && <div className="absolute inset-y-0 rounded-r-full bg-crit" style={{ left: `${dueAt}%`, right: 0 }} />}
+        <div className="absolute -top-1 h-[18px] w-0.5 bg-ink" style={{ left: `calc(${dueAt}% - 1px)` }} />
+      </div>
+      <div className="relative mt-1.5 h-4 text-[11px] text-ink-2">
+        <span className="absolute left-0">Today</span>
+        <span className="absolute -translate-x-1/2" style={{ left: `${dueAt}%` }}>
+          Due
+        </span>
+        {late > 0 && <span className="absolute right-0 font-medium text-crit-ink">Likely +{late}d</span>}
+      </div>
+    </div>
+  );
+}
+
+function BeforeAfter({ before, after }: { before: number; after: number }) {
+  const max = Math.max(1, before);
+  const row = (label: string, v: number, tone: string) => (
+    <div className="grid grid-cols-[52px_1fr_80px] items-center gap-2 text-xs">
+      <span className="text-ink-2">{label}</span>
+      <span className="h-2 rounded-full bg-surface-2">
+        <span className={`block h-2 rounded-full ${tone}`} style={{ width: `${Math.max(2, (v / max) * 100)}%` }} />
+      </span>
+      <span className="tabular text-right text-ink">{v > 0 ? `${nDays(v)} late` : "on time"}</span>
+    </div>
+  );
+  return (
+    <div className="space-y-1.5" role="img" aria-label={`Before: ${before} days late. After: ${after} days late.`}>
+      {row("Before", before, "bg-crit")}
+      {row("After", after, "bg-good")}
+    </div>
+  );
+}
+
+function RuleDots({ checks }: { checks: { level: string; rule: string; hit: boolean }[] }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="img" aria-label={`${checks.filter((c) => c.hit).length} of ${checks.length} status rules fired`}>
+      {checks.map((c) => (
+        <span
+          key={c.rule}
+          title={`${c.level}: ${c.rule}${c.hit ? " (fired)" : ""}`}
+          className={`flex size-7 items-center justify-center rounded-md text-[10px] font-semibold ${c.hit ? (c.level === "Red" ? "bg-crit text-white" : "bg-warn text-ink") : "bg-surface-2 text-muted"}`}
+        >
+          {c.level[0]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Meters({ items }: { items: { label: string; value: number }[] }) {
+  return (
+    <div className="space-y-2">
+      {items.map((m) => (
+        <div key={m.label} className="text-xs">
+          <div className="flex justify-between text-ink-2">
+            <span>{m.label}</span>
+            <span className="tabular font-semibold text-ink">{m.value}%</span>
+          </div>
+          <div className="mt-1 h-2 rounded-full bg-surface-2">
+            <div className="h-2 rounded-full bg-good" style={{ width: `${m.value}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReportStack({ n }: { n: number }) {
+  return (
+    <div className="flex items-end gap-1.5" role="img" aria-label={`${n} client reports drafted`}>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="flex h-12 w-8 flex-col gap-1 rounded-md border border-line bg-surface p-1.5">
+          <span className="h-1 w-full rounded bg-accent/70" />
+          <span className="h-1 w-4/5 rounded bg-surface-2" />
+          <span className="h-1 w-3/5 rounded bg-surface-2" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LoadBars({ rows }: { rows: { id: string; name: string; pct: number }[] }) {
+  const max = Math.max(100, ...rows.map((r) => r.pct));
+  return (
+    <div className="space-y-1" role="img" aria-label={rows.map((r) => `${r.name} ${r.pct}%`).join(", ")}>
+      {rows.map((r) => (
+        <div key={r.id} className="grid grid-cols-[56px_1fr_40px] items-center gap-2 text-[11px]">
+          <span className="truncate text-ink-2">{r.name}</span>
+          <span className="relative h-1.5 rounded-full bg-surface-2">
+            <span className={`block h-1.5 rounded-full ${r.pct > 100 ? "bg-crit" : "bg-accent"}`} style={{ width: `${(r.pct / max) * 100}%` }} />
+            <span className="absolute -top-0.5 h-2.5 w-px bg-ink/60" style={{ left: `${(100 / max) * 100}%` }} />
+          </span>
+          <span className={`tabular text-right ${r.pct > 100 ? "font-medium text-crit-ink" : "text-ink-2"}`}>{r.pct}%</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const nameOf = (id: string) => company.people.find((p) => p.id === id)?.name ?? id;
 const first = (id: string) => nameOf(id).split(" ")[0];
@@ -72,13 +180,62 @@ export default async function Home() {
     { t: "Act", d: "You get a short brief with the top risks, why each one happened, and fixes already tested against the forecast. Approving a fix creates a real Jira task; borrowing a person sends a request to the other PD." },
   ];
 
-  const benefits = [
-    ["See a slip while there is still time", "The forecast uses measured pace against remaining work, not the last report.", `Atlas: ${nDays(atlas.active.slipDays)} late with ${atlas.active.daysToDue} days left to act.`],
-    ["No more chasing updates for the weekly report", "The brief is assembled from the systems at 08:00; the status report is drafted from the same data.", "Status reports page drafts each client report for you to edit."],
-    ["Fixes you can trust before you commit", "Every recovery option is re-run through the same forecast: days saved, and what happens to the project the person comes from.", sanaMove ? `Borrowing Sana: ${atlas.active.slipDays} → ${nDays(Math.max(0, sanaMove.target.after.slipDays))} late; Orion keeps its plan.` : ""],
-    ["Statuses anyone can check by hand", "Red, Amber and Green come from 8 fixed rules on the records, shown on every project. No model decides a status.", "Each project page lists the rules and which ones fired."],
-    ["Claims backed by evidence", "Every finding cites the Jira issues, pull requests, people or notes behind it, and the Critic checks them.", `On ${ev.companies} random test companies: ${ev.recall}% of planted problems found, ${ev.precision}% of reports correct.`],
-    ["Leads see their team, not a report about it", "The team lead view shows stuck work, the review queue, load and leave for one project.", "Built from the same data the PD sees, so lead and PD talk about the same facts."],
+  // Each benefit with the mechanism behind it and a small visual computed from the demo data.
+  const phoenixTeam = [...new Set(company.allocations.filter((a) => a.projectId === "phoenix").map((a) => a.personId))]
+    .map((id) => ({ id, name: first(id), pct: allocationPct(id) }))
+    .sort((x, y) => y.pct - x.pct)
+    .slice(0, 5);
+  const afterSana = Math.max(0, sanaMove?.target.after.slipDays ?? atlas.active.slipDays);
+  const benefits: { title: string; from: string; example: string; href: string; visual: ReactNode }[] = [
+    {
+      title: "See a slip while there is still time",
+      from: "The forecast uses measured pace against remaining work, not the last report.",
+      example: `Atlas: ${nDays(atlas.active.slipDays)} late with ${nDays(atlas.active.daysToDue)} left to act.`,
+      href: `/pd/${atlas.project.pdId}/projects/atlas`,
+      visual: <SlipTimeline toDue={atlas.active.daysToDue} late={atlas.active.slipDays} />,
+    },
+    {
+      title: "Fixes you can trust before you commit",
+      from: "Every recovery option is re-run through the same forecast, including what happens to the project the person comes from.",
+      example: `Borrowing Sana: Atlas goes from ${nDays(atlas.active.slipDays)} late to ${afterSana > 0 ? `${nDays(afterSana)} late` : "on time"}; Orion keeps its plan.`,
+      href: `/pd/${atlas.project.pdId}/what-if`,
+      visual: <BeforeAfter before={atlas.active.slipDays} after={afterSana} />,
+    },
+    {
+      title: "Statuses anyone can check by hand",
+      from: "Red, Amber and Green come from 8 fixed rules on the records, shown on every project. No model decides a status.",
+      example: `Atlas: ${atlas.statusChecks.filter((c) => c.hit).length} of ${atlas.statusChecks.length} rules fired, so it is ${atlas.computedStatus}.`,
+      href: `/pd/${atlas.project.pdId}/projects/atlas#status-rules`,
+      visual: <RuleDots checks={atlas.statusChecks} />,
+    },
+    {
+      title: "Claims backed by evidence",
+      from: "Every finding cites the Jira issues, pull requests, people or notes behind it, and the Critic checks them.",
+      example: `Measured on ${ev.companies} random test companies with planted problems.`,
+      href: "/proof",
+      visual: (
+        <Meters
+          items={[
+            { label: "Planted problems found", value: ev.recall },
+            { label: "Reports that were correct", value: ev.precision },
+          ]}
+        />
+      ),
+    },
+    {
+      title: "No more chasing updates for the client report",
+      from: "The brief is assembled from the systems at 08:00, and each client report is drafted from the same data for the PD to edit and approve.",
+      example: `${company.projects.length} client reports drafted, for this week, last week or the month.`,
+      href: `/pd/${atlas.project.pdId}/reports/atlas`,
+      visual: <ReportStack n={company.projects.length} />,
+    },
+    {
+      title: "Leads see their team, not a report about it",
+      from: "The team lead view shows stuck work, the review queue, load and leave for one project, from the same data the PD sees.",
+      example: "Phoenix team load, across every project each person is on.",
+      href: "/lead/p-12",
+      visual: <LoadBars rows={phoenixTeam} />,
+    },
   ];
 
   return (
@@ -151,9 +308,9 @@ export default async function Home() {
           Delivery problems are rarely a surprise in the data. They are a surprise to the people who need to act, because nobody reads all the data every day. In the demo
           company ({company.projects.length} projects, {company.people.length} people) today:
         </p>
-        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {problems.map((p) => (
-            <article key={p.title} className="card flex flex-col p-5">
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+          {problems.map((p, i) => (
+            <article key={p.title} className={`card flex flex-col p-5 ${i < 2 ? "lg:col-span-3" : "lg:col-span-2"} ${i === problems.length - 1 ? "md:col-span-2 lg:col-span-2" : ""}`}>
               <h3 className="font-semibold text-ink">{p.title}</h3>
               <p className="mt-1.5 text-sm text-ink-2">{p.text}</p>
               <div className="mt-auto pt-4">
@@ -186,25 +343,15 @@ export default async function Home() {
       <section>
         <h2 className="text-2xl font-semibold tracking-tight text-ink">Where the benefit comes from</h2>
         <p className="mt-2 max-w-2xl text-ink-2">Each benefit traces back to something the product does, with an example you can open.</p>
-        <div className="card mt-6 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-surface-2 text-xs text-ink-2">
-              <tr>
-                <th className="w-[26%] px-5 py-2.5 font-medium">Benefit</th>
-                <th className="w-[40%] px-5 py-2.5 font-medium">Comes from</th>
-                <th className="px-5 py-2.5 font-medium">In the demo</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--line)]">
-              {benefits.map(([b, from, ex]) => (
-                <tr key={b} className="align-top">
-                  <td className="px-5 py-3 font-medium text-ink">{b}</td>
-                  <td className="px-5 py-3 text-ink-2">{from}</td>
-                  <td className="px-5 py-3 text-ink">{ex}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {benefits.map((x) => (
+            <Link key={x.title} href={x.href} className="card group flex flex-col p-5 transition hover:border-accent">
+              <h3 className="font-semibold text-ink group-hover:text-accent-ink">{x.title}</h3>
+              <div className="my-4">{x.visual}</div>
+              <p className="text-sm text-ink">{x.example}</p>
+              <p className="mt-1.5 text-xs text-ink-2">{x.from}</p>
+            </Link>
+          ))}
         </div>
         <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
           {[
