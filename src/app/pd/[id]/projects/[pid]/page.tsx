@@ -194,25 +194,29 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               ? `${name(h.reviews.topReviewerId)} reviews ${h.reviews.topReviewerSharePct}% of pull requests.`
               : "No pull requests in this period."}
           </p>
-          <ul className="condensed tabular space-y-1 text-sm">
+          <ul className="space-y-2.5 text-sm">
             {prs.slice(0, 6).map((p) => (
-              <li key={p.id} className="grid grid-cols-[1fr_auto] items-center gap-2">
-                <span className="relative block h-2.5 rounded bg-surface-2">
-                  <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${Math.min(100, (p.reviewWaitDays / 7) * 100)}%`, background: p.reviewWaitDays > 3 ? "var(--warn)" : "var(--accent)" }} />
-                </span>
-                <span className={p.reviewWaitDays > 3 ? "font-semibold text-warn-ink" : "text-ink-2"}>
+              <li key={p.id}>
+                <div className="flex items-baseline justify-between gap-2 text-xs">
                   {p.github ? (
-                    <a href={p.github.url} target="_blank" rel="noreferrer" className="text-accent-ink underline-offset-2 hover:underline">
-                      {p.reviewWaitDays}d
+                    <a href={p.github.url} target="_blank" rel="noreferrer" className="min-w-0 truncate text-accent-ink underline-offset-2 hover:underline" title={p.title}>
+                      {p.title}
                     </a>
                   ) : (
-                    `${p.reviewWaitDays}d`
+                    <span className="min-w-0 truncate text-ink" title={p.title}>
+                      {p.title}
+                    </span>
                   )}
+                  <span className={`tabular shrink-0 ${p.reviewWaitDays > 3 ? "font-semibold text-warn-ink" : "text-ink-2"}`}>{p.reviewWaitDays}d</span>
+                </div>
+                <span className="relative mt-1 block h-2 rounded bg-surface-2">
+                  <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${Math.min(100, (p.reviewWaitDays / 7) * 100)}%`, background: p.reviewWaitDays > 3 ? "var(--warn)" : "var(--accent)" }} />
+                  <span className="absolute -inset-y-0.5 w-px bg-ink/50" style={{ left: `${(3 / 7) * 100}%` }} aria-hidden />
                 </span>
               </li>
             ))}
           </ul>
-          {prs.length > 0 && <p className="mt-2 text-xs text-ink-2">Each bar is one pull request; scale 0–7 days; amber over 3 days.</p>}
+          {prs.length > 0 && <p className="mt-2 text-xs text-ink-2">Days each pull request has waited for review; scale 0–7 days, line at 3 days.</p>}
         </section>
       </div>
 
