@@ -18,7 +18,12 @@
     "brief:daily": "tsx --env-file-if-exists=.env scripts/run-daily.ts",
     "jira:cleanup": "tsx --env-file=.env scripts/cleanup-jira-actions.ts",
     "eval": "tsx --env-file-if-exists=.env scripts/eval.ts",
-    "test:math": "tsx --test src/lib/math/math.test.ts"
+    "test:math": "tsx --test src/lib/math/math.test.ts",
+    "test:extractor": "tsx scripts/test-extractor.ts",
+    "test:meetings": "tsx scripts/test-meetings.ts",
+    "test:isolation": "tsx scripts/test-isolation.ts",
+    "test:lending": "tsx scripts/test-lending.ts",
+    "test": "npm run -s check:seed && npm run -s test:math && npm run -s test:extractor && npm run -s test:meetings && npm run -s test:isolation && npm run -s test:lending"
   },
   "dependencies": {
     "@langchain/core": "^1.3.5",

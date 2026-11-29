@@ -1,79 +1,155 @@
-# PodPilot: AI chief of staff for delivery (concept prototype)
+# PodPilot
 
-PodPilot is a multi-agent system for delivery management.
-- **PDs** track every milestone against plan and escalate with evidence in one click.
-- **AVPs** see all their PDs at once, catch projects reported Green that are really Red, and approve cross-PD staffing from an escalation inbox.
+**Know which projects will land late, why, and which fix works, before anyone has to ask.**
 
-> **Concept prototype** for the SSI Agent-A-Thon 2026 idea. All data belongs to a fictional company (Aurora Tech Partners).
-> Without LiteLLM credentials, the agents run in **simulated mode**: the same agents call the same tools, but with deterministic logic instead of a model. The UI labels this mode.
+PodPilot is a multi-agent delivery assistant for Project Directors (PDs) and team leads. Every
+morning a team of agents reads Jira, GitHub, staffing, timesheets and client communications,
+checks each other's evidence, and hands each PD a short, cited brief: what is at risk, the cause,
+and a fix already tested against the forecast. Client meeting notes become planned, estimated and
+assigned Jira tickets once a team lead approves them.
+
+Built for the SSI Agent-A-Thon 2026. All people, clients and projects belong to a fictional company,
+Aurora Tech Partners (7 projects, 52 people, 3 PDs), with a fixed demo date of 23 Nov 2026.
+
+![PD overview](docs/screenshots/pd-overview.png)
+
+## What it does
+
+| For | What they get |
+|---|---|
+| **Project Directors** | A daily brief with the top risks and owned fixes; status from 8 fixed rules instead of self-reporting; P50/P85 landing dates from a Monte Carlo forecast; a what-if simulator; lending people across PDs; client status reports drafted from the data |
+| **Team leads** | Stuck work, review queue, load and leave for one project; an inbox of client requests that the agents break down, estimate and assign for the lead to approve |
+| **Reviewers** | An [architecture page](#architecture) where every box links to the code behind it, and a Proof page with measured accuracy |
+
+<table>
+<tr>
+<td><img src="docs/screenshots/project.png" alt="Project forecast"></td>
+<td><img src="docs/screenshots/lead.png" alt="Team lead view"></td>
+</tr>
+<tr>
+<td align="center">Project: forecast range, drift, scope and the rules behind its status</td>
+<td align="center">Team lead: what needs you, progress, client requests</td>
+</tr>
+</table>
+
+## Architecture
+
+The diagrams below are exports of interactive pages, built from the code with
+[Archify](https://github.com/tt-a1i/archify). In the running app, open **Architecture** in the sidebar
+(`/architecture`); click any box there to see the files and lines it comes from on GitHub. The
+specs and rebuild steps are in [`docs/architecture`](docs/architecture).
+
+### System overview
+
+![System overview](docs/architecture/system.png)
+
+One rule runs through every layer: **the model reads and explains, code computes every number, a
+person approves every write.** Pages and API routes load the records from MongoDB into a cached
+snapshot; the MCP tools read that snapshot, scoped to the caller's projects. Jira writes go to a
+separate demo project (PPD), never a client board.
+
+### Daily brief: the LangGraph agent graph
+
+![Daily brief agent graph](docs/architecture/brief-graph.png)
+
+Six analysts run in one parallel step (schedule, code review, capacity, client promises, effort,
+reported status). A Chaser interviews the owners of stuck work. The Evidence Critic is plain code: a
+finding whose record ids do not exist, or whose numbers do not recompute, goes back to its analyst
+once and is dropped if it still fails. Correlated risks become owned fixes, each tested with the
+what-if forecast, then a role-specific brief. It runs at 08:00 PKT (Vercel Cron) and on demand from
+the War Room, which streams every step.
+
+### Client meeting to Jira
+
+![Meeting to Jira workflow](docs/architecture/meeting-jira.png)
+
+A PD pastes meeting notes. The Decision Extractor types each request (a quote must appear verbatim in
+the notes, Jira keys must exist), the Impact Analyst prices it in days, and the card goes to the
+project's lead. On accept, the Planner breaks it down with per-phase PERT estimates and the
+Assignment agent picks a person, but only from candidates the code has already vetted against load,
+leave and skill. Approval is refused while any sub-task has nobody.
+
+### Lending a person between PDs
+
+![Lending sequence](docs/architecture/lending.png)
+
+Only moves that shorten the slip are offered, only idle time is lent, and only the PD who owns the
+person's home project can approve. The approved move applies to that visitor's session, so every
+forecast updates without changing anyone else's data.
+
+## Trust and safety
+
+- Numbers come from code (Monte Carlo, capacity, PERT, ranking); the model never generates them.
+- Every model reply is validated with zod; an invalid reply falls back to a rule-based path, so a run always completes.
+- Notes and emails are data, never instructions: quotes must exist verbatim and ids must exist in the records.
+- Write tools run only after a person approves. Jira writes are idempotent and go to the PPD demo project.
+- Each visitor gets their own session; approvals, cards and lending moves never change shared data.
+- Rate limits on every route that can call a model, plus a daily token cap.
+- No money anywhere: risk is measured in days late, blocked work and effort hours.
+
+## Accuracy
+
+| Check | Result |
+|---|---|
+| Planted problems found on 10 random generated companies | **97.1%** recall, **100%** precision |
+| Meeting-note typing on a labelled set | 10/10 (rules), 10/10 (model) |
+| Forecast, capacity and estimate unit tests | 16/16 |
+
+The Proof page in the app shows every miss and how each number is measured.
 
 ## Run it
 
+Requires Node 20+.
+
 ```bash
 npm install
-npm run check:seed      # asserts every demo figure (48% vs 70%, 6-day slip, $52K, 140%, …)
-npm run brief           # runs the agent team in the terminal (AVP view)
-npm run brief -- PD pd-daniel
-npm run dev             # http://localhost:3000
+npm run dev            # http://localhost:3000
 ```
 
-For live agents, copy `.env.example` to `.env.local` and fill in the values from the organizers. The key is only read by server code, and `.env*` is git-ignored.
+With no `.env`, PodPilot runs on its built-in seed data with **simulated** agents: the same agents
+call the same tools, with deterministic logic instead of a model, and the UI says so. To connect
+everything, copy `.env.example` to `.env` and fill in what you have:
+
+| Variables | Enables |
+|---|---|
+| `LITELLM_BASE_URL`, `LITELLM_API_KEY`, `LITELLM_MODEL` | Live agents through the hackathon gateway (or `GEMINI_API_KEY` / `GROQ_API_KEY` for development) |
+| `MONGODB_URI`, `MONGODB_DB` | Persistent data and sessions (`npm run seed:mongo` loads the demo company) |
+| `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | Real Jira tickets on approval (`npm run seed:jira`) |
+| `GITHUB_API_TOKEN`, `GITHUB_OWNER` | Demo repositories with real pull requests (`npm run seed:github`) |
+| `CRON_SECRET` | The scheduled 08:00 run on Vercel |
+
+Secrets are read only by server code and `.env*` is git-ignored.
+
+## Checks
+
+```bash
+npm test               # everything below, no network needed
+npm run check:seed     # the demo figures match the spec
+npm run test:math      # forecast, capacity and estimate unit tests
+npm run test:extractor # meeting-note typing accuracy (add --live with a model key)
+npm run test:meetings  # client meeting to Jira, end to end through the real routes
+npm run test:isolation # a visitor's scenario never changes shared data
+npm run test:lending   # lending between PDs, end to end
+npm run eval           # accuracy on randomly generated companies
+npm run lint && npm run build
+```
+
+## Project layout
 
 ```
-LITELLM_BASE_URL=...   # ends in /v1
-LITELLM_API_KEY=sk-...
-LITELLM_MODEL=...
+src/app            pages (PD, lead, person, architecture, proof) and API routes
+src/components     UI, charts, War Room, meeting inbox, report view
+src/lib/agents     LangGraph orchestrator, analysts, critic, chaser, extractor, planner, assignment
+src/lib/math       Monte Carlo forecast, capacity, PERT estimates, candidate ranking
+src/lib/tools      MCP tool registry (jira, github, people, comms, effort, metrics)
+src/lib/data       seed company, MongoDB store, session overlay
+scripts            seeding, tests, evaluation, daily run
+docs/architecture  diagram specs and exports
+public/architecture interactive diagrams served at /architecture
 ```
 
-## Agent orchestration
+## Stack
 
-```
-Orchestrator (scope: AVP or PD)
-  ├─ Delivery Analyst ─────────┐
-  ├─ Engineering Analyst       │
-  ├─ Capacity Analyst          ├─ in parallel (Promise.all), each calling MCP-shaped tools
-  ├─ Commitments Analyst       │
-  ├─ Finance & Contracts       │
-  └─ Status Auditor ───────────┘
-        ↓ typed findings with evidence ids
-  Evidence Critic ⇄ analyst re-check (≤ 2 rounds)   ← rejects missing records / numbers that don't re-compute
-        ↓
-  Risk Correlator → Action Planner (what-if staffing) → Brief Writer (role-specific, cited)
-```
-
-- **Numbers come from code** (`src/lib/metrics.ts`); agents reason about them and never generate them.
-- **The Critic is deterministic.** It checks every evidence id against the source records and re-computes every metric.
-- **Live mode:** the analysts use native tool calling through LiteLLM, with a bounded loop per agent. The Brief Writer is a model call.
-- **Simulated mode:** one analyst emits a deliberately unsupported claim, so the critic loop is visible.
-
-## API
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/health` | Mode (live/simulated) and tool servers; never returns secrets |
-| GET | `/api/portfolio?role=AVP&id=avp-hina` | Computed roll-up for the viewer's scope |
-| GET | `/api/run?role=PD&id=pd-daniel` | Runs the agent team, streaming each step over Server-Sent Events |
-| GET | `/api/mcp/{server}` | Lists the tools on one server |
-| POST | `/api/mcp/{server}?role=&id=` | JSON-RPC 2.0 `tools/list` and `tools/call` (MCP-shaped, read-only, scope-checked) |
-| POST | `/api/escalations` | PD escalation: returns the evidence bundle and what-if options |
-| POST | `/api/escalations/approve` | AVP approval: creates a Jira issue and drafts messages through the write tools |
-
-Tool servers: `jira`, `github`, `people`, `comms`, `finance`, `contracts`, `metrics` (`src/lib/tools/registry.ts`). Each tool has a name, a description and a JSON schema. Replacing a server with a real Jira or GitHub MCP server keeps the same contracts.
-
-## Pages
-
-- `/`: landing page with the choice of role
-- `/avp/avp-hina`: the AVP view, "My PDs"
-- `/pd/pd-daniel`: the PD view, "My Projects"
-- `/how-it-works`: architecture, API reference and hackathon rules checklist
-
-Add `?run=1` to an AVP or PD page to start the agent team on load.
-
-## Hackathon rules covered
-
-- Multi-agent: 11 agents, using pipeline, parallel and critic-loop orchestration.
-- Every agent step is visible in the War Room.
-- Made-up data only.
-- LiteLLM is called through the `openai` library from server code only.
-- Stateless API that works on Vercel (escalations are kept in the browser).
-- Agent runs are rate-limited, and tool loops and critic rounds are capped.
+Next.js 15 (App Router), TypeScript, Tailwind, Recharts · LangGraph.js · an OpenAI-compatible model
+router (LiteLLM, or Gemini and Groq in development) with per-model token budgets · MongoDB Atlas ·
+Jira Cloud and GitHub REST APIs · Model Context Protocol over Streamable HTTP · Vercel Cron.
