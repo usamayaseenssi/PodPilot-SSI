@@ -328,7 +328,26 @@ function SpeechBubble({ b }: { b: Bubble }) {
   );
 }
 
-export function AgentOffice({ events, live, running, pdName = "the PD" }: { events: AgentEvent[]; live: boolean; running: boolean; pdName?: string }) {
+export function AgentOffice({
+  events,
+  live,
+  running,
+  pdName = "the PD",
+  showcase = false,
+  active = true,
+  still = false,
+}: {
+  events: AgentEvent[];
+  live: boolean;
+  running: boolean;
+  pdName?: string;
+  /** Landing-page mode: no controls, scales to fit, loops the replay, shows running counters. */
+  showcase?: boolean;
+  /** Showcase only: false pauses the clock (e.g. while off screen). */
+  active?: boolean;
+  /** Showcase only: show the finished office without motion (reduced-motion preference). */
+  still?: boolean;
+}) {
   const pdFirst = pdName.split(" ")[0];
   const story = useMemo(() => buildStory(events, pdFirst), [events, pdFirst]);
   const [playT, setPlayT] = useState(0);
@@ -355,12 +374,20 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
       prev = now;
       if (live) {
         if (liveStart.current !== null) setPlayT(Math.min(now - liveStart.current, endRef.current + 1500));
-      } else if (playing) setPlayT((x) => Math.min(x + dt * speed, endRef.current + 1500));
+      } else if (playing && active) setPlayT((x) => Math.min(x + dt * speed, endRef.current + 1500));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [live, playing, speed]);
+  }, [live, playing, speed, active]);
+
+  // Showcase: hold the finished office for a moment, then play the run again.
+  const finishedHold = showcase && story.end > 0 && playT >= story.end + 1500;
+  useEffect(() => {
+    if (!finishedHold || !active || still) return;
+    const id = setTimeout(() => setPlayT(0), 5000);
+    return () => clearTimeout(id);
+  }, [finishedHold, active, still]);
 
   // A different run loaded for replay: start from the beginning.
   const firstT = events[0]?.t;
@@ -368,7 +395,7 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
     if (!live) setPlayT(0);
   }, [live, firstT, events.length === 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const t = playT;
+  const t = still ? story.end + 1500 : playT;
   const seen = events.filter((e) => e.t <= t);
   const runFinished = story.screenOn <= t;
   const latest = seen[seen.length - 1];
@@ -409,6 +436,7 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
         @media (prefers-reduced-motion: reduce) { .pp-type, .pp-walk, .pp-pop { animation: none } }
       `}</style>
 
+      {!showcase && (
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         {live ? (
           <span className="flex items-center gap-1.5 rounded-full bg-accent-wash px-2.5 py-1 font-medium text-accent-ink">
@@ -443,10 +471,11 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
           <span className="tabular text-ink-2">{Math.round(progress * 100)}%</span>
         </div>
       </div>
+      )}
 
-      <p className="mb-1 text-[11px] text-ink-2 sm:hidden">Swipe sideways to see the whole office.</p>
-      <div className="overflow-x-auto rounded-xl border border-line bg-surface-2/40">
-        <svg viewBox="0 0 700 470" className="min-w-[640px]" role="img" aria-label="Agent office: agents fetch data from Jira, GitHub and other stations, hand work desk to desk, and deliver the brief to the PD">
+      {!showcase && <p className="mb-1 text-[11px] text-ink-2 sm:hidden">Swipe sideways to see the whole office.</p>}
+      <div className={showcase ? "" : "overflow-x-auto rounded-xl border border-line bg-surface-2/40"}>
+        <svg viewBox={showcase ? "22 62 672 404" : "0 0 700 470"} className={showcase ? "h-auto w-full" : "min-w-[640px]"} role="img" aria-label="Agent office: agents fetch data from Jira, GitHub and other stations, hand work desk to desk, and deliver the brief to the PD">
           <polygon points={zone(0, 0, 16.5, 12.2)} fill="var(--surface)" stroke="var(--line)" />
           <polygon points={zone(0.3, 8.6, 3.4, 12)} fill="var(--accent-wash)" opacity={0.6} stroke="var(--accent)" strokeDasharray="4 3" />
           <text x={pdLabel.X} y={pdLabel.Y + 16} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--accent-ink)">
@@ -491,12 +520,12 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
           </g>
 
           {people.map((pp) => (
-            <g key={`d-${pp.name}`} onClick={() => setSelected(pp.name)} style={{ cursor: "pointer" }}>
+            <g key={`d-${pp.name}`} onClick={showcase ? undefined : () => setSelected(pp.name)} style={showcase ? undefined : { cursor: "pointer" }}>
               <Desk at={DESKS[pp.name].at} working={pp.working} done={pp.done} color={DESKS[pp.name].color} />
             </g>
           ))}
           {people.map((pp) => (
-            <g key={pp.name} onClick={() => setSelected(pp.name)} style={{ cursor: "pointer" }}>
+            <g key={pp.name} onClick={showcase ? undefined : () => setSelected(pp.name)} style={showcase ? undefined : { cursor: "pointer" }}>
               <Person at={pp.p} color={DESKS[pp.name].color} working={pp.working} walking={pp.moving} done={pp.done} name={DESKS[pp.name].label} carry={pp.carry} />
             </g>
           ))}
@@ -506,6 +535,8 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
         </svg>
       </div>
 
+      {showcase && <ShowcaseFooter seen={seen} progress={progress} />}
+      {!showcase && (
       <div className="mt-2 grid gap-2 text-xs sm:grid-cols-[1fr_auto]">
         <p className="min-h-[1.5em] truncate text-ink-2" aria-live="polite">
           {latest ? (
@@ -518,6 +549,7 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
         </p>
         <span className="text-muted">Click a person to see what they did.</span>
       </div>
+      )}
       {selected && (
         <div className="mt-2 rounded-lg border border-line p-3">
           <div className="mb-1 flex items-center justify-between">
@@ -538,6 +570,40 @@ export function AgentOffice({ events, live, running, pdName = "the PD" }: { even
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Landing-page footer: what is happening now, and the run's tallies so far. */
+function ShowcaseFooter({ seen, progress }: { seen: AgentEvent[]; progress: number }) {
+  const latest = [...seen].reverse().find((e) => e.type !== "tool_call");
+  const tally = [
+    { n: seen.filter((e) => e.type === "tool_call").length, label: "tool calls" },
+    { n: seen.filter((e) => e.type === "finding").length, label: "findings" },
+    { n: seen.filter((e) => e.type === "action").length, label: "fixes planned" },
+  ];
+  return (
+    <div className="mt-3 grid gap-3 border-t border-line pt-3 sm:grid-cols-[1fr_auto] sm:items-center">
+      <p className="min-h-[2.6em] text-sm leading-snug text-pretty text-ink-2 sm:min-h-[1.4em] sm:truncate" aria-live="off">
+        {latest ? (
+          <>
+            <span className="font-medium text-ink">{latest.agent}</span> {latest.message}
+          </>
+        ) : (
+          "The Orchestrator is handing out today's work…"
+        )}
+      </p>
+      <dl className="flex gap-5">
+        {tally.map((x) => (
+          <div key={x.label} className="text-right">
+            <dt className="text-[11px] text-ink-2">{x.label}</dt>
+            <dd className="tabular text-lg leading-tight font-semibold text-ink">{x.n}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="h-1 rounded-full bg-surface-2 sm:col-span-2" aria-hidden="true">
+        <div className="h-1 rounded-full bg-accent" style={{ width: `${progress * 100}%` }} />
+      </div>
     </div>
   );
 }

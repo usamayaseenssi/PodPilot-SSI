@@ -40,7 +40,8 @@ export function Tour() {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem("pp_tour_done_v2")) setOpen(true);
+      // Not on the landing page: there "Start here" is the one first step.
+      if (window.location.pathname !== "/" && !localStorage.getItem("pp_tour_done_v2")) setOpen(true);
     } catch {}
     const start = () => {
       setI(0);

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar, StatusPill } from "@/components/kit";
+import { AgentShowcase } from "@/components/AgentShowcase";
 import { StartHereButton } from "@/components/StartHereButton";
 import { fmtDate } from "@/components/ui";
 import { analysts } from "@/lib/agents/analysts";
@@ -135,6 +136,7 @@ export default async function Home() {
   const ev = ((await latestEval()) ?? fileResults) as { recall: number; precision: number; companies: number };
 
   // Live examples from the demo data (they change if the data changes).
+  const danielName = company.people.find((p) => p.id === "pd-daniel")?.name ?? "Daniel";
   const nova = projectHealth("nova");
   const atlas = projectHealth("atlas");
   const phoenixPromise = projectIssues("phoenix").find((i) => i.kind === "commitment");
@@ -310,6 +312,38 @@ export default async function Home() {
             See every rule for Nova
           </Link>
         </figure>
+      </section>
+
+      {/* The agent team at work: this morning's saved run, replayed in the office (no model call). */}
+      <section aria-labelledby="agent-team" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] lg:items-center">
+        <div>
+          <h2 id="agent-team" className="text-2xl font-semibold tracking-tight text-ink">
+            The agent team at work
+          </h2>
+          <p className="mt-2 text-ink-2 text-pretty">
+            This is this morning&apos;s run for {danielName}, replayed: 13 agents and 6 data sources, start to finish in under a minute.
+          </p>
+          <ol className="mt-5 space-y-3 text-sm">
+            {[
+              ["Hand out the work", "The Orchestrator gives each analyst a task card."],
+              ["Read every system", "Six analysts walk to Jira, GitHub, People, Client comms, Timesheets and Metrics."],
+              ["Ask the people", "The Chaser interviews the owners of stuck work."],
+              ["Check the evidence", "The Critic sends back any claim whose ids or numbers don't hold."],
+              ["Plan and deliver", "Fixes are tested with the forecast; the brief lands on the PD's desk."],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex gap-3">
+                <span className="tabular flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-wash text-xs font-semibold text-accent-ink">{i + 1}</span>
+                <span className="text-pretty text-ink-2">
+                  <strong className="font-medium text-ink">{t}.</strong> {d}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <Link href="/pd/pd-daniel/agents" className="mt-5 inline-block rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink shadow-xs hover:bg-surface-2">
+            Run them yourself in the War Room
+          </Link>
+        </div>
+        <AgentShowcase pdId="pd-daniel" pdName={danielName} />
       </section>
 
       {/* The problem, each with a real example from the demo company. */}
