@@ -485,6 +485,10 @@ export const meetingNotes = [
     id: "MTG-nova-06", projectId: "nova", date: dayOffset(-2), title: "Medora compliance check-in",
     text: "Medora's compliance team rejected the consent wording; the consent screen needs to be redone with their new text. Medora will send the SAML metadata after 2 Dec.",
   },
+  {
+    id: "MTG-kite-02", projectId: "kite", date: dayOffset(-1), title: "Kite ops sync",
+    text: "Aurora ops confirmed the approvals workflow release moves to 18 Dec.",
+  },
 ];
 
 export const clientEmails = [

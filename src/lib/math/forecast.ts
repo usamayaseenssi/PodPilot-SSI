@@ -66,23 +66,26 @@ export interface Landing {
 // Cached per data version (arrays are replaced, never mutated, when data or a session overlay changes).
 const cache = new WeakMap<object, Map<string, Landing>>();
 
-export function monteCarlo(projectId: string, opts: { asOf?: string; sims?: number; capacityFactor?: number; milestone?: Milestone } = {}): Landing {
+export function monteCarlo(projectId: string, opts: { asOf?: string; sims?: number; capacityFactor?: number; milestone?: Milestone; extraPoints?: number } = {}): Landing {
   const asOf = opts.asOf ?? company.today;
   const m = opts.milestone ?? activeMilestone(projectId);
   const sims = opts.sims ?? 10_000;
+  const extra = opts.extraPoints ?? 0;
   const boost = company.projects.find((p) => p.id === projectId)?.velocityBoost ?? 0;
-  const key = `${m.id}|${m.dueDate}|${asOf}|${sims}|${opts.capacityFactor ?? 1}|${boost}|${company.allocations.length}`;
+  const key = `${m.id}|${m.dueDate}|${asOf}|${sims}|${opts.capacityFactor ?? 1}|${boost}|${extra}|${company.allocations.length}`;
   let byData = cache.get(company.issues);
   if (!byData) cache.set(company.issues, (byData = new Map()));
   const hit = byData.get(key);
   if (hit) return hit;
-  const result = simulate(projectId, m, asOf, sims, opts.capacityFactor ?? 1, boost);
+  const result = simulate(projectId, m, asOf, sims, opts.capacityFactor ?? 1, boost, extra);
   byData.set(key, result);
   return result;
 }
 
-function simulate(projectId: string, m: Milestone, asOf: string, sims: number, capacityFactor: number, boost: number): Landing {
-  const { remaining, items } = scopeAsOf(m, asOf);
+function simulate(projectId: string, m: Milestone, asOf: string, sims: number, capacityFactor: number, boost: number, extraPoints = 0): Landing {
+  const { remaining: baseRemaining, items } = scopeAsOf(m, asOf);
+  // `extraPoints` models scope not yet in Jira (a what-if for a client request before it is created).
+  const remaining = baseRemaining + extraPoints;
   // Recent pace: the last 4 weeks (teams change speed between milestones; older weeks mislead).
   const raw = weeklyThroughput(projectId, asOf, FORECAST_WEEKS);
   // Approved staffing changes (session overlay) add points per week on top of measured pace.
@@ -112,9 +115,16 @@ function simulate(projectId: string, m: Milestone, asOf: string, sims: number, c
     counts.set(w, (counts.get(w) ?? 0) + 1);
   }
   weeks.sort((a, b) => a - b);
-  // Convert weeks to days within the last week, using the mean throughput, so dates are not all Fridays.
+  // Convert weeks to days within the last week: the expected backlog still open when that week
+  // starts, as a share of the week's pace (monotonic in `remaining`, so more scope never lands
+  // earlier -- a modulo-based version of this used to wobble when comparing two scope sizes).
   const mean = samples.reduce((a, b) => a + b, 0) / samples.length || 1;
-  const toDays = (w: number) => (remaining <= 0 ? 0 : Math.max(1, Math.round((w - 1) * 7 + Math.min(7, (7 * (remaining % mean || mean)) / mean))));
+  const toDays = (w: number) => {
+    if (remaining <= 0) return 0;
+    const leftoverEnteringLastWeek = remaining - (w - 1) * mean;
+    const frac = Math.max(0, Math.min(1, leftoverEnteringLastWeek / mean));
+    return Math.max(1, Math.round((w - 1) * 7 + frac * 7));
+  };
   const p50Days = toDays(percentile(weeks, 0.5));
   const p85Days = Math.max(p50Days, toDays(percentile(weeks, 0.85)));
   const level = reasons.length === 0 ? "high" : reasons.length === 1 ? "medium" : "low";

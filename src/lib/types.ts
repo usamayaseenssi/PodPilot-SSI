@@ -225,6 +225,75 @@ export interface Company {
   statusReports: StatusReport[];
 }
 
+// ---------- Workflow 2: client meeting -> lead inbox -> Jira ----------
+
+/** What kind of request a sentence from a client meeting turned out to be. */
+export type ChangeItemType = "feature" | "change" | "rework" | "date" | "decision";
+
+/** The impact of one item, computed by code (never the model) from the records. */
+export interface ChangeImpact {
+  pointsAdded: number;
+  before: { p50: string; p85: string };
+  after: { p50: string; p85: string };
+  peopleAffected: string[];
+}
+
+/** One sub-task of a change item, with its own estimate and (once assigned) its own person and dates. */
+export interface SubTaskDraft {
+  id: string;
+  title: string;
+  skill: string;
+  complexity: number;
+  /** Base effort for an expert (hours), before any person's skill or focus is applied. */
+  mostLikelyHours: number;
+  phases: { key: string; label: string; p50: number; p85: number }[];
+  hoursP50: number;
+  hoursP85: number;
+  personId?: string;
+  reason?: string;
+  start?: string;
+  finishP50?: string;
+  finishP85?: string;
+  /** Top candidates the Assignment agent ranked (for the lead to reassign without recomputing). */
+  candidates?: { personId: string; name: string; score: number; blocked?: string }[];
+  /** Set once the lead approves and the ticket is created. */
+  jira?: ExternalLink;
+}
+
+/** One item extracted from a client meeting, tracked from the PD's notes to a Jira ticket. */
+export interface ChangeCard {
+  id: string;
+  sessionId: string;
+  projectId: string;
+  pdId: string;
+  /** The tech lead (or PM, if the project has none) who owns this request. */
+  leadId: string;
+  type: ChangeItemType;
+  /** Plain summary of the request. */
+  summary: string;
+  /** The sentence from the notes this came from. */
+  quote: string;
+  /** For "change" / "rework": the existing Jira issues this touches. */
+  linkedIssueKeys: string[];
+  /** For "date": the milestone and the new date agreed. */
+  milestoneId?: string;
+  newDate?: string;
+  impact?: ChangeImpact;
+  /** For feature / change / rework: what the Planner needs to size the work (set at extraction). */
+  mostLikelyHours?: number;
+  complexity?: number;
+  skill?: string;
+  /** Set by the Planner once the lead accepts the card. */
+  subtasks?: SubTaskDraft[];
+  /** "logged": a decision/date item the lead acknowledged (no Jira ticket -- there is no new work). */
+  state: "sent" | "accepted" | "in_jira" | "logged" | "dismissed";
+  meetingNoteId?: string;
+  /** How the item was produced: live model, or the rule-based fallback. */
+  source: "model" | "rules";
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Whose projects an agent run covers: a PD and their projects. */
 export interface Scope {
   role: "PD";
