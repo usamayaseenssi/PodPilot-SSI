@@ -285,6 +285,10 @@ export default async function Home() {
           <a href="/demo/podpilot-demo.mp4" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-accent-ink hover:underline">
             Or watch the 3-minute demo video
           </a>
+          <span className="mx-2 text-ink-2" aria-hidden="true">·</span>
+          <a href="/demo/podpilot-overview.mp4" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-accent-ink hover:underline">
+            the 22-second overview
+          </a>
         </div>
 
         <figure className="card p-5" aria-label="Example: reported status against the data">

@@ -22,6 +22,10 @@ a model. **Reset my demo**, at the top of every page, clears only your own chang
 
 **Live app:** https://podpilot-ssi.vercel.app · press **Start here** for the 3-minute guided demo.
 
+[![PodPilot in 22 seconds](public/demo/podpilot-overview.jpg)](https://podpilot-ssi.vercel.app/demo/podpilot-overview.mp4)
+
+**22-second overview:** [watch it](https://podpilot-ssi.vercel.app/demo/podpilot-overview.mp4) (with sound).
+
 **Demo video (3 min):** [watch it](https://podpilot-ssi.vercel.app/demo/podpilot-demo.mp4) or open [`public/demo/podpilot-demo.mp4`](public/demo/podpilot-demo.mp4) here on GitHub.
 
 Two workflows, one agent team:
