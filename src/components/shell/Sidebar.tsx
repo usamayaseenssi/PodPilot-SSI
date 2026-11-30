@@ -110,6 +110,20 @@ export function Sidebar({ data }: { data: ShellData }) {
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // Desktop only: collapse the sidebar to a slim rail. Remembered per browser.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem("pp_sidebar_collapsed") === "1");
+    } catch {}
+  }, []);
+  const toggleSidebar = () =>
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem("pp_sidebar_collapsed", c ? "0" : "1");
+      } catch {}
+      return !c;
+    });
 
   const pdMatch = /^\/pd\/([^/]+)/.exec(path);
   const lead = data.leads.find((l) => l.id === /^\/lead\/([^/]+)/.exec(path)?.[1]);
@@ -255,8 +269,36 @@ export function Sidebar({ data }: { data: ShellData }) {
           <aside className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-surface p-4 shadow-xl">{nav}</aside>
         </div>
       )}
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-r border-line bg-surface p-4 lg:block">{nav}</aside>
+      {/* Desktop sidebar, collapsible to a slim rail */}
+      {collapsed ? (
+        <aside className="sticky top-0 hidden h-dvh w-14 shrink-0 flex-col items-center gap-3 border-r border-line bg-surface py-4 lg:flex">
+          <button
+            onClick={toggleSidebar}
+            className="rounded-lg border border-line p-1.5 text-ink-2 hover:bg-surface-2 hover:text-ink"
+            aria-label="Open sidebar"
+            aria-expanded={false}
+            title="Open sidebar"
+          >
+            <Icon d="M9 6l6 6-6 6" />
+          </button>
+          <Link href="/" className="flex size-8 items-center justify-center rounded-lg bg-accent text-sm font-bold text-white shadow-sm" aria-label="PodPilot home">
+            P
+          </Link>
+        </aside>
+      ) : (
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-r border-line bg-surface p-4 lg:block">
+          <button
+            onClick={toggleSidebar}
+            className="absolute top-4 right-3 rounded-lg border border-line p-1.5 text-ink-2 hover:bg-surface-2 hover:text-ink"
+            aria-label="Close sidebar"
+            aria-expanded={true}
+            title="Close sidebar"
+          >
+            <Icon d="M15 6l-6 6 6 6" />
+          </button>
+          {nav}
+        </aside>
+      )}
     </>
   );
 }

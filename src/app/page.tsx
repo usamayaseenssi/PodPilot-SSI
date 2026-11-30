@@ -4,16 +4,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar, StatusPill } from "@/components/kit";
+import { AgentFlow } from "@/components/AgentFlow";
 import { AgentShowcase } from "@/components/AgentShowcase";
+import { ToolLogo } from "@/components/ToolLogo";
 import { StartHereButton } from "@/components/StartHereButton";
 import { fmtDate } from "@/components/ui";
-import { analysts } from "@/lib/agents/analysts";
 import { company } from "@/lib/data/seed";
 import { latestEval } from "@/lib/data/store";
 import { projectIssues } from "@/lib/issues";
 import { teamLeads } from "@/lib/lead";
 import { allocationPct, idleCapacity, pdRollup, projectHealth, whatIfAddPerson } from "@/lib/metrics";
-import { servers } from "@/lib/tools/registry";
 import { ensureView } from "@/lib/view";
 import fileResults from "../../eval/results.json";
 import { nDays } from "@/lib/dates";
@@ -148,41 +148,35 @@ export default async function Home() {
 
   const problems = [
     {
-      title: "Status is self-reported, so it is late and optimistic",
-      text: "Weekly reports are written by hand from memory. A project can be reported Green while the records already say Red.",
+      title: "Status is self-reported",
+      text: "Green on paper, Red in the records.",
       example: `Nova was reported ${nova.reportedStatus}; the data says ${nova.computedStatus}, with ${nova.overdueDepIds.length} client dependencies overdue.`,
     },
     {
-      title: "The signals are spread over five systems",
-      text: "Progress is in Jira, code in GitHub, bookings in a staffing sheet, hours in timesheets, promises in meetings and email. Nobody joins them up every day.",
-      example: phoenixPromise ? `Phoenix: ${phoenixPromise.title.charAt(0).toLowerCase()}${phoenixPromise.title.slice(1)}.` :"A promise made in a client call with no matching work in Jira.",
+      title: "Signals are scattered",
+      text: "Tickets, code, staffing, hours and meetings are never joined up.",
+      example: phoenixPromise ? `Phoenix: ${phoenixPromise.title.charAt(0).toLowerCase()}${phoenixPromise.title.slice(1)}.` : "A promise made in a client call with no matching work in Jira.",
     },
     {
-      title: "Overload is invisible until someone burns out",
-      text: "Each project sees only its own share of a person, so a person on three projects looks fine to each of them.",
+      title: "Overload stays invisible",
+      text: "Each project sees only its own share of a person.",
       example: `Usman is booked at ${usman}% across ${usmanProjects} projects.`,
     },
     {
-      title: "What people know never reaches a system",
-      text: "Blockers and plans live in people's heads until a stand-up happens to ask the right question.",
+      title: "Blockers stay in heads",
+      text: "Until a stand-up happens to ask the right question.",
       example: hiddenLeave ? `Imran plans leave from ${fmtDate(hiddenLeave.from)}; it is not in HR yet, and his Kite task is stuck.` : "An engineer blocked on client access who has not raised it.",
     },
     {
-      title: "Help exists, but nobody can see it",
-      text: "Free capacity on one PD's projects could rescue another PD's late milestone, but nobody sees both sides.",
+      title: "Help is next door, unseen",
+      text: "Free people on another PD's projects could rescue your date.",
       example:
         sana && sanaMove
           ? `Sana is ${sana.freePct}% free on Orion while Atlas is ${nDays(atlas.active.slipDays)} late. With her, Atlas is forecast ${sanaMove.target.after.slipDays <= 0 ? "on time" : `${nDays(sanaMove.target.after.slipDays)} late`}.`
           : "Idle QA time on one project while another misses its date.",
     },
   ];
-
-  const steps = [
-    { t: "Read", d: `Every morning at 08:00 (and on demand) the agents read ${servers.length} tool servers: Jira, GitHub, people and leave, client comms, effort hours and computed metrics.` },
-    { t: "Analyse", d: `${analysts.length} analyst agents work in parallel, each on one angle: schedule, code review, capacity, client promises, effort, reported status. A Chaser agent interviews the owners of stuck work.` },
-    { t: "Check", d: "An Evidence Critic rejects any claim whose records do not exist or whose numbers do not re-compute from the data. Rejected claims go back for a fix or are dropped." },
-    { t: "Act", d: "You get a short brief with the top risks, why each one happened, and fixes already tested against the forecast. Approving a fix creates a real Jira task; borrowing a person sends a request to the other PD." },
-  ];
+  const lateNow = pds.reduce((t, r) => t + r.lateProjects, 0);
 
   // Time saved: an estimate with its assumptions on screen (not a measurement).
   const pdProjects = company.projects.filter((x) => x.pdId === "pd-daniel").length;
@@ -258,15 +252,15 @@ export default async function Home() {
       {/* Hero: the moment the product exists for. */}
       <section className="grid gap-8 pt-2 lg:grid-cols-[1fr_1.15fr] lg:items-center">
         <div>
-          <p className="text-sm font-medium text-accent-ink">PodPilot · for Project Directors and team leads</p>
-          <h1 className="mt-3 text-[34px] leading-[1.1] font-semibold tracking-tight text-balance text-ink sm:text-[44px]">
-            Know which projects will land late, why, and which fix works, before anyone has to ask.
+          <p className="pp-rise text-sm font-medium text-accent-ink">PodPilot · AI agents for Project Directors and team leads</p>
+          <h1 className="pp-rise mt-3 text-[34px] leading-[1.08] font-semibold tracking-tight text-balance text-ink sm:text-[46px]" style={{ animationDelay: "80ms" }}>
+            Catch every late project early, with the fix already tested.
           </h1>
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-pretty text-ink-2">
-            A team of AI agents reads your delivery systems every morning, checks each other&apos;s evidence, and hands you a short brief: what is at risk, the cause, and a
-            fix already tested against the forecast.
+          <p className="pp-rise mt-4 max-w-xl text-[17px] leading-relaxed text-pretty text-ink-2" style={{ animationDelay: "160ms" }}>
+            13 AI agents read Jira, GitHub, staffing, timesheets and client notes every morning, check each other&apos;s work, and hand you one short brief: what is at
+            risk, why, and a fix already tested against the forecast.
           </p>
-          <ul className="mt-4 grid max-w-xl gap-2 text-sm sm:grid-cols-2">
+          <ul className="pp-rise mt-4 grid max-w-xl gap-2 text-sm sm:grid-cols-2" style={{ animationDelay: "240ms" }}>
             <li className="rounded-lg border border-line bg-surface px-3 py-2">
               <span className="font-medium text-ink">Every morning</span>
               <span className="block text-ink-2">Risks, causes and tested fixes in a cited brief</span>
@@ -276,7 +270,7 @@ export default async function Home() {
               <span className="block text-ink-2">Notes become planned, assigned Jira tickets</span>
             </li>
           </ul>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="pp-rise mt-6 flex flex-wrap gap-3" style={{ animationDelay: "320ms" }}>
             <StartHereButton className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:opacity-90">Start here: 3-minute guided demo</StartHereButton>
             <a href="#dashboards" className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-xs hover:bg-surface-2">
               Open a dashboard
@@ -284,7 +278,7 @@ export default async function Home() {
           </div>
         </div>
 
-        <figure className="card overflow-hidden p-0" aria-label="Video tour: every PodPilot feature in two minutes">
+        <figure className="pp-rise card overflow-hidden p-0" style={{ animationDelay: "200ms" }} aria-label="Video tour: every PodPilot feature in two minutes">
           <video
             autoPlay
             muted
@@ -313,6 +307,129 @@ export default async function Home() {
             </span>
           </figcaption>
         </figure>
+      </section>
+
+      {/* What you get, first: the outcomes a PD and a lead feel in week one. */}
+      <section aria-labelledby="what-you-get">
+        <h2 id="what-you-get" className="text-2xl font-semibold tracking-tight text-ink">
+          What you get in week one
+        </h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { big: `≈ ${fmtMinutes(savedTotal)}`, title: "back every week, per PD", text: "No status chasing, no hand-written client reports.", href: "#time-saved", cta: "See the estimate" },
+            { big: `${lateNow} of ${company.projects.length}`, title: "late projects found today", text: "Status from 8 fixed rules on every project, for every PD.", href: "/pd/pd-daniel", cta: "Open a PD overview" },
+            { big: "1 click", title: "to check anyone", text: "Load across every project, leave, skills and what they are stuck on.", href: "/people/eng-usman", cta: "Open a person" },
+            {
+              big: `${nDays(atlas.active.slipDays)} → ${afterSana > 0 ? nDays(afterSana) : "on time"}`,
+              title: "a fix tested before you act",
+              text: "Atlas, by borrowing Sana from another PD. Every fix re-runs the forecast.",
+              href: `/pd/${atlas.project.pdId}/what-if`,
+              cta: "Try the what-if",
+            },
+          ].map((b) => (
+            <Link key={b.title} href={b.href} className="card group flex flex-col border-t-4 border-t-accent p-5 transition hover:border-accent">
+              <span className="tabular text-[28px] leading-tight font-semibold tracking-tight text-ink">{b.big}</span>
+              <span className="mt-0.5 font-medium text-ink">{b.title}</span>
+              <span className="mt-2 text-sm text-pretty text-ink-2">{b.text}</span>
+              <span className="mt-auto pt-3 text-xs font-medium text-accent-ink group-hover:underline">{b.cta}</span>
+            </Link>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          {[
+            {
+              who: "For Project Directors",
+              href: "/pd/pd-daniel",
+              cta: "Open a PD view",
+              items: [
+                "One morning brief across all your projects, every line cited",
+                "Landing dates as a range, so you can promise the client a safe date",
+                "Fixes tested on the forecast, including borrowing people from other PDs",
+                "Client status reports drafted for you to edit and approve",
+              ],
+            },
+            {
+              who: "For team leads",
+              href: "/lead/p-12",
+              cta: "Open a team lead view",
+              items: [
+                "Stuck work, the review queue, load and leave for your team on one page",
+                "Client requests arrive planned: sub-tasks, estimates and suggested people",
+                "You approve, and the Jira tickets are created for you",
+                "Overload shows before someone burns out",
+              ],
+            },
+            {
+              who: "For the team",
+              href: "/people/eng-usman",
+              cta: "Open a person",
+              items: [
+                "Fewer status meetings: the agents read the tools instead",
+                "Blockers reach the PD without a chase",
+                "No scores or rankings; each person sees what the agents recorded",
+                "Help from other teams when a date is at risk",
+              ],
+            },
+          ].map((r) => (
+            <div key={r.who} className="card flex flex-col p-5">
+              <h3 className="font-semibold text-ink">{r.who}</h3>
+              <ul className="mt-3 space-y-2 text-sm">
+                {r.items.map((it) => (
+                  <li key={it} className="flex gap-2">
+                    <span className="mt-0.5 text-good-ink" aria-hidden="true">
+                      ✓
+                    </span>
+                    <span className="text-pretty text-ink-2">{it}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href={r.href} className="mt-auto pt-4 text-xs font-medium text-accent-ink hover:underline">
+                {r.cta}
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* The problem, each with a real example from the demo company. */}
+      <section id="problem" className="scroll-mt-6">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">The problem: delivery risk hides between your tools</h2>
+        <p className="mt-2 max-w-2xl text-pretty text-ink-2">
+          Delivery problems are rarely a surprise in the data. They surprise the people who have to act, because nobody reads all of it, every day.
+        </p>
+        <div className="mt-5 rounded-xl border border-crit/30 bg-crit/5 px-5 py-4">
+          <p className="text-lg font-semibold text-pretty text-ink">
+            Right now, PodPilot forecasts {lateNow} of the demo company&apos;s {company.projects.length} projects to land late, while Nova&apos;s own status report
+            still says it is on track.
+          </p>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {problems.map((p, i) => (
+            <article key={p.title} className="card flex flex-col p-4">
+              <span className="tabular flex size-7 items-center justify-center rounded-full bg-crit/10 text-xs font-semibold text-crit">{i + 1}</span>
+              <h3 className="mt-2.5 leading-snug font-semibold text-ink">{p.title}</h3>
+              <p className="mt-1 text-sm text-ink-2">{p.text}</p>
+              <p className="mt-auto pt-3 text-xs leading-snug text-ink">
+                <span className="mb-1 block font-medium text-crit">Today</span>
+                {p.example}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works: both flows as one diagram, AI agents highlighted. */}
+      <section id="how" className="scroll-mt-6">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">How PodPilot solves it: two flows, one agent team</h2>
+        <p className="mt-2 max-w-3xl text-pretty text-ink-2">
+          AI agents read and explain; code computes every number and checks every claim; a person approves every write. Nothing reaches Jira without a yes.
+        </p>
+        <div className="mt-5">
+          <AgentFlow />
+        </div>
+        <Link href="/architecture" className="mt-3 inline-block text-sm font-medium text-accent-ink hover:underline">
+          Open the full architecture, with every box linked to its code
+        </Link>
       </section>
 
       {/* The agent team at work: this morning's saved run, replayed in the office (no model call). */}
@@ -345,44 +462,6 @@ export default async function Home() {
           </Link>
         </div>
         <AgentShowcase pdId="pd-daniel" pdName={danielName} />
-      </section>
-
-      {/* The problem, each with a real example from the demo company. */}
-      <section id="problem" className="scroll-mt-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">The problem</h2>
-        <p className="mt-2 max-w-2xl text-ink-2">
-          Delivery problems are rarely a surprise in the data. They are a surprise to the people who need to act, because nobody reads all the data every day. In the demo
-          company ({company.projects.length} projects, {company.people.length} people) today:
-        </p>
-        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
-          {problems.map((p, i) => (
-            <article key={p.title} className={`card flex flex-col p-5 ${i < 2 ? "lg:col-span-3" : "lg:col-span-2"} ${i === problems.length - 1 ? "md:col-span-2 lg:col-span-2" : ""}`}>
-              <h3 className="font-semibold text-ink">{p.title}</h3>
-              <p className="mt-1.5 text-sm text-ink-2">{p.text}</p>
-              <div className="mt-auto pt-4">
-                <p className="border-l-2 border-crit pl-3 text-sm text-ink">{p.example}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* How it works: a real sequence, so numbered. */}
-      <section>
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">How PodPilot solves it</h2>
-        <p className="mt-2 max-w-2xl text-ink-2">Four steps, every morning. Nothing is sent or changed without a person approving it.</p>
-        <ol className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {steps.map((s, i) => (
-            <li key={s.t} className="card p-5">
-              <span className="flex size-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">{i + 1}</span>
-              <h3 className="mt-3 font-semibold text-ink">{s.t}</h3>
-              <p className="mt-1.5 text-sm text-ink-2">{s.d}</p>
-            </li>
-          ))}
-        </ol>
-        <Link href="/proof" className="mt-3 inline-block text-sm font-medium text-accent-ink hover:underline">
-          See the agent graph and how accuracy is measured
-        </Link>
       </section>
 
       {/* Why not just Jira: the question every reviewer asks first. */}
@@ -429,6 +508,72 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Integrations: MCP servers, so new tools plug in without changing the agents. */}
+      <section id="integrations" aria-labelledby="integrations-title" className="scroll-mt-6">
+        <h2 id="integrations-title" className="text-2xl font-semibold tracking-tight text-ink">
+          Plugs into the tools you already use
+        </h2>
+        <p className="mt-2 max-w-3xl text-pretty text-ink-2">
+          Every system sits behind an MCP server. The agents call tools such as &quot;search issues&quot; or &quot;list reviews&quot;, not a vendor, so adding a tool means adding one
+          server. The agents, the checks and the forecast stay the same.
+        </p>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
+          <div className="card p-5">
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-good" aria-hidden="true" />
+              <h3 className="font-semibold text-ink">Connected in this demo</h3>
+            </div>
+            <ul className="mt-3 space-y-2.5 text-sm">
+              {[
+                ["Jira Cloud", "Reads issues; writes approved tasks"],
+                ["GitHub", "Pull requests and code reviews"],
+                ["MongoDB Atlas", "Records, runs and visitor sessions"],
+                ["SSI LiteLLM gateway", "Claude models for every AI agent"],
+              ].map(([n, d]) => (
+                <li key={n} className="flex items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface">
+                    <ToolLogo name={n} size={20} />
+                  </span>
+                  <span>
+                    <span className="block font-medium text-ink">{n}</span>
+                    <span className="block text-xs text-ink-2">{d}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="card p-5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
+              <h3 className="font-semibold text-ink">Plug in through MCP</h3>
+              <span className="text-xs text-ink-2">Same tool contract, one adapter each</span>
+            </div>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              {(
+                [
+                  ["Project tracking", ["Azure DevOps", "GitLab", "Linear", "Asana", "Trello", "ClickUp", "Monday.com"]],
+                  ["Client communication", ["Slack", "Microsoft Teams", "Outlook", "Gmail"]],
+                  ["People and leave", ["BambooHR", "Workday", "Google Calendar"]],
+                  ["Timesheets", ["Tempo", "Harvest", "Clockify"]],
+                ] as [string, string[]][]
+              ).map(([group, tools]) => (
+                <div key={group}>
+                  <div className="text-xs font-medium text-ink-2">{group}</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {tools.map((t) => (
+                      <span key={t} className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink">
+                        <ToolLogo name={t} size={16} />
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Where the benefit comes from: each benefit tied to the mechanism behind it. */}
       <section>
         <h2 className="text-2xl font-semibold tracking-tight text-ink">Where the benefit comes from</h2>
@@ -472,7 +617,7 @@ export default async function Home() {
             See what was recorded about Usman
           </Link>
         </div>
-        <div className="card p-5">
+        <div id="time-saved" className="card scroll-mt-6 p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-semibold tracking-tight text-ink">Time saved per PD</h2>
             <span className="rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-medium text-warn-ink">Estimate, not measured</span>
@@ -498,6 +643,30 @@ export default async function Home() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      {/* Where it goes next. */}
+      <section aria-labelledby="next-title">
+        <h2 id="next-title" className="text-2xl font-semibold tracking-tight text-ink">
+          What comes next
+        </h2>
+        <p className="mt-2 max-w-2xl text-ink-2">The same agents and checks, in more places.</p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["The brief in Slack and Teams", "The morning brief, and its approve buttons, where people already work."],
+            ["More connectors", "Azure DevOps, GitLab and Linear adapters on the same MCP contract."],
+            ["A portfolio view", "Every PD's risks on one page for a head of delivery, ranked by days late."],
+            ["Real-time alerts", "When a ticket or pull request changes, re-run only the agents it affects."],
+            ["Learning from outcomes", "Compare forecasts with real landing dates and tune confidence per team."],
+            ["Async stand-ups", "The Chaser checks in through chat and feeds the answers into the brief."],
+          ].map(([t, d]) => (
+            <div key={t} className="card p-5">
+              <span className="rounded-full bg-accent-wash px-2 py-0.5 text-[11px] font-medium text-accent-ink">Next</span>
+              <h3 className="mt-2.5 font-semibold text-ink">{t}</h3>
+              <p className="mt-1 text-sm text-pretty text-ink-2">{d}</p>
+            </div>
+          ))}
         </div>
       </section>
 
