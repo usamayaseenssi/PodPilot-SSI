@@ -149,27 +149,27 @@ export default async function Home() {
   const problems = [
     {
       title: "Status is self-reported",
-      text: "Green on paper, Red in the records.",
+      text: "Reports are written from memory, so a project can look Green while its records already say Red.",
       example: `Nova was reported ${nova.reportedStatus}; the data says ${nova.computedStatus}, with ${nova.overdueDepIds.length} client dependencies overdue.`,
     },
     {
       title: "Signals are scattered",
-      text: "Tickets, code, staffing, hours and meetings are never joined up.",
+      text: "Tickets, code, staffing, hours and client promises live in different tools that nobody joins up.",
       example: phoenixPromise ? `Phoenix: ${phoenixPromise.title.charAt(0).toLowerCase()}${phoenixPromise.title.slice(1)}.` : "A promise made in a client call with no matching work in Jira.",
     },
     {
       title: "Overload stays invisible",
-      text: "Each project sees only its own share of a person.",
+      text: "Each project sees only its share of a person, so someone on three projects looks fine to each.",
       example: `Usman is booked at ${usman}% across ${usmanProjects} projects.`,
     },
     {
       title: "Blockers stay in heads",
-      text: "Until a stand-up happens to ask the right question.",
+      text: "Leave plans and stuck dependencies never reach a system until someone happens to ask.",
       example: hiddenLeave ? `Imran plans leave from ${fmtDate(hiddenLeave.from)}; it is not in HR yet, and his Kite task is stuck.` : "An engineer blocked on client access who has not raised it.",
     },
     {
       title: "Help is next door, unseen",
-      text: "Free people on another PD's projects could rescue your date.",
+      text: "Another PD may have free people who could rescue your date, but nobody sees both sides.",
       example:
         sana && sanaMove
           ? `Sana is ${sana.freePct}% free on Orion while Atlas is ${nDays(atlas.active.slipDays)} late. With her, Atlas is forecast ${sanaMove.target.after.slipDays <= 0 ? "on time" : `${nDays(sanaMove.target.after.slipDays)} late`}.`
@@ -197,30 +197,44 @@ export default async function Home() {
   const afterSana = Math.max(0, sanaMove?.target.after.slipDays ?? atlas.active.slipDays);
   const benefits: { title: string; from: string; example: string; href: string; visual: ReactNode }[] = [
     {
-      title: "See a slip while there is still time",
-      from: "The forecast uses measured pace against remaining work, not the last report.",
-      example: `Atlas: ${nDays(atlas.active.slipDays)} late with ${nDays(atlas.active.daysToDue)} left to act.`,
+      title: "Spot the slip early",
+      from: "Forecast from measured pace, not the last report.",
+      example: `Atlas: ${nDays(atlas.active.slipDays)} late, with ${nDays(atlas.active.daysToDue)} left to act.`,
       href: `/pd/${atlas.project.pdId}/projects/atlas`,
       visual: <SlipTimeline toDue={atlas.active.daysToDue} late={atlas.active.slipDays} />,
     },
     {
-      title: "Fixes you can trust before you commit",
-      from: "Every recovery option is re-run through the same forecast, including what happens to the project the person comes from.",
-      example: `Borrowing Sana: Atlas goes from ${nDays(atlas.active.slipDays)} late to ${afterSana > 0 ? `${nDays(afterSana)} late` : "on time"}; Orion keeps its plan.`,
+      title: "Fixes tested first",
+      from: "Every option re-runs the forecast, for both projects.",
+      example: `Borrow Sana: Atlas ${nDays(atlas.active.slipDays)} late → ${afterSana > 0 ? `${nDays(afterSana)} late` : "on time"}; Orion keeps its plan.`,
       href: `/pd/${atlas.project.pdId}/what-if`,
       visual: <BeforeAfter before={atlas.active.slipDays} after={afterSana} />,
     },
     {
-      title: "Statuses anyone can check by hand",
-      from: "Red, Amber and Green come from 8 fixed rules on the records, shown on every project. No model decides a status.",
+      title: "Leads see their team",
+      from: "Load across every project each person is on.",
+      example: "Phoenix: one person over 100%, before anyone burns out.",
+      href: "/lead/p-12",
+      visual: <LoadBars rows={phoenixTeam} />,
+    },
+    {
+      title: "Reports drafted for you",
+      from: "Written from the same data; the PD edits and approves.",
+      example: `${company.projects.length} client reports, for any week or month.`,
+      href: `/pd/${atlas.project.pdId}/reports/atlas`,
+      visual: <ReportStack n={company.projects.length} />,
+    },
+    {
+      title: "Status anyone can check",
+      from: "8 fixed rules on the records; no model decides a status.",
       example: `Atlas: ${atlas.statusChecks.filter((c) => c.hit).length} of ${atlas.statusChecks.length} rules fired, so it is ${atlas.computedStatus}.`,
       href: `/pd/${atlas.project.pdId}/projects/atlas#status-rules`,
       visual: <RuleDots checks={atlas.statusChecks} />,
     },
     {
-      title: "Claims backed by evidence",
-      from: "Every finding cites the Jira issues, pull requests, people or notes behind it, and the Critic checks them.",
-      example: `Measured on ${ev.companies} random test companies with planted problems.`,
+      title: "Every claim backed",
+      from: "Each finding cites its records; the Critic re-checks them.",
+      example: `Tested on ${ev.companies} random companies with planted problems.`,
       href: "/proof",
       visual: (
         <Meters
@@ -231,20 +245,6 @@ export default async function Home() {
         />
       ),
     },
-    {
-      title: "No more chasing updates for the client report",
-      from: "The brief is assembled from the systems at 08:00, and each client report is drafted from the same data for the PD to edit and approve.",
-      example: `${company.projects.length} client reports drafted, for this week, last week or the month.`,
-      href: `/pd/${atlas.project.pdId}/reports/atlas`,
-      visual: <ReportStack n={company.projects.length} />,
-    },
-    {
-      title: "Leads see their team, not a report about it",
-      from: "The team lead view shows stuck work, the review queue, load and leave for one project, from the same data the PD sees.",
-      example: "Phoenix team load, across every project each person is on.",
-      href: "/lead/p-12",
-      visual: <LoadBars rows={phoenixTeam} />,
-    },
   ];
 
   return (
@@ -253,8 +253,8 @@ export default async function Home() {
       <section className="grid gap-8 pt-2 lg:grid-cols-[1fr_1.15fr] lg:items-center">
         <div>
           <p className="pp-rise text-sm font-medium text-accent-ink">PodPilot · AI agents for Project Directors and team leads</p>
-          <h1 className="pp-rise mt-3 text-[34px] leading-[1.08] font-semibold tracking-tight text-balance text-ink sm:text-[46px]" style={{ animationDelay: "80ms" }}>
-            Catch every late project early, with the fix already tested.
+          <h1 className="pp-rise mt-3 text-[34px] leading-[1.08] font-semibold tracking-tight text-balance text-ink sm:text-[44px]" style={{ animationDelay: "80ms" }}>
+            Know which projects will land late, why, and which fix works, before anyone has to ask.
           </h1>
           <p className="pp-rise mt-4 max-w-xl text-[17px] leading-relaxed text-pretty text-ink-2" style={{ animationDelay: "160ms" }}>
             13 AI agents read Jira, GitHub, staffing, timesheets and client notes every morning, check each other&apos;s work, and hand you one short brief: what is at
@@ -312,17 +312,20 @@ export default async function Home() {
       {/* What you get, first: the outcomes a PD and a lead feel in week one. */}
       <section aria-labelledby="what-you-get">
         <h2 id="what-you-get" className="text-2xl font-semibold tracking-tight text-ink">
-          What you get in week one
+          What you get from PodPilot
         </h2>
+        <p className="mt-2 max-w-3xl text-pretty text-ink-2">
+          Four results you can check yourself. Each number is computed live from the demo company&apos;s records; open the link under it to see where it comes from.
+        </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { big: `≈ ${fmtMinutes(savedTotal)}`, title: "back every week, per PD", text: "No status chasing, no hand-written client reports.", href: "#time-saved", cta: "See the estimate" },
-            { big: `${lateNow} of ${company.projects.length}`, title: "late projects found today", text: "Status from 8 fixed rules on every project, for every PD.", href: "/pd/pd-daniel", cta: "Open a PD overview" },
-            { big: "1 click", title: "to check anyone", text: "Load across every project, leave, skills and what they are stuck on.", href: "/people/eng-usman", cta: "Open a person" },
+            { big: `≈ ${fmtMinutes(savedTotal)}`, title: "saved per Project Director, every week", text: "No chasing people for status, no client reports written by hand. An estimate, with every assumption shown.", href: "#time-saved", cta: "See how it adds up" },
+            { big: `${lateNow} of ${company.projects.length}`, title: "projects flagged as landing late, today", text: "Found from the records with 8 fixed rules, before any status report admits it.", href: "/pd/pd-daniel", cta: "Open a Project Director view" },
+            { big: "1 click", title: "to see anyone's load and blockers", text: "Booked hours across every project, leave, skills and the work they are stuck on.", href: "/people/eng-usman", cta: "Open a person" },
             {
               big: `${nDays(atlas.active.slipDays)} → ${afterSana > 0 ? nDays(afterSana) : "on time"}`,
-              title: "a fix tested before you act",
-              text: "Atlas, by borrowing Sana from another PD. Every fix re-runs the forecast.",
+              title: "Atlas, with one fix tested first",
+              text: "Borrow Sana from another PD. PodPilot re-ran the forecast before suggesting it.",
               href: `/pd/${atlas.project.pdId}/what-if`,
               cta: "Try the what-if",
             },
@@ -395,12 +398,13 @@ export default async function Home() {
       <section id="problem" className="scroll-mt-6">
         <h2 className="text-2xl font-semibold tracking-tight text-ink">The problem: delivery risk hides between your tools</h2>
         <p className="mt-2 max-w-2xl text-pretty text-ink-2">
-          Delivery problems are rarely a surprise in the data. They surprise the people who have to act, because nobody reads all of it, every day.
+          Late projects are rarely a surprise in the data. They surprise the people who have to act, because nobody reads all of it every day. Five gaps cause most
+          of these surprises.
         </p>
         <div className="mt-5 rounded-xl border border-crit/30 bg-crit/5 px-5 py-4">
           <p className="text-lg font-semibold text-pretty text-ink">
-            Right now, PodPilot forecasts {lateNow} of the demo company&apos;s {company.projects.length} projects to land late, while Nova&apos;s own status report
-            still says it is on track.
+            <span className="mb-1 block text-xs font-medium tracking-normal text-crit">Example from the demo company</span>
+            PodPilot forecasts {lateNow} of its {company.projects.length} projects to land late, yet Nova&apos;s own status report still says &quot;on track&quot;.
           </p>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -410,7 +414,7 @@ export default async function Home() {
               <h3 className="mt-2.5 leading-snug font-semibold text-ink">{p.title}</h3>
               <p className="mt-1 text-sm text-ink-2">{p.text}</p>
               <p className="mt-auto pt-3 text-xs leading-snug text-ink">
-                <span className="mb-1 block font-medium text-crit">Today</span>
+                <span className="mb-1 block font-medium text-crit">In the demo company</span>
                 {p.example}
               </p>
             </article>
@@ -576,15 +580,15 @@ export default async function Home() {
 
       {/* Where the benefit comes from: each benefit tied to the mechanism behind it. */}
       <section>
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">Where the benefit comes from</h2>
-        <p className="mt-2 max-w-2xl text-ink-2">Each benefit traces back to something the product does, with an example you can open.</p>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">Why it works</h2>
+        <p className="mt-2 max-w-2xl text-ink-2">Most important first. Click any card to see it in the product.</p>
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {benefits.map((x) => (
             <Link key={x.title} href={x.href} className="card group flex flex-col p-5 transition hover:border-accent">
               <h3 className="font-semibold text-ink group-hover:text-accent-ink">{x.title}</h3>
               <div className="my-4">{x.visual}</div>
-              <p className="text-sm text-ink">{x.example}</p>
-              <p className="mt-1.5 text-xs text-ink-2">{x.from}</p>
+              <p className="text-sm font-medium text-ink">{x.example}</p>
+              <p className="mt-1 text-xs text-ink-2">{x.from}</p>
             </Link>
           ))}
         </div>
@@ -596,12 +600,12 @@ export default async function Home() {
           <h2 className="text-lg font-semibold tracking-tight text-ink">Trust statement</h2>
           <ul className="mt-3 space-y-2.5 text-sm">
             {[
-              ["Not a scorecard of people.", "No performance scores or rankings. Load and blockers are shown so work can be rebalanced, never to rate anyone."],
-              ["Interviews are about work, not people.", "The Chaser only asks about items that are stuck or overdue."],
-              ["Nothing is hidden from the person.", "Each person's page shows exactly what the agents recorded about them."],
-              ["Not on autopilot.", "Agents recommend; a PD or lead approves every write. Lending a person needs the other PD's OK."],
-              ["No money involved.", "Risk is measured in days late, blocked work and effort hours."],
-              ["Fictional data only.", "Every person, client and project in this demo is made up."],
+              ["Not a scorecard.", "No scores or rankings; load is shown to rebalance work."],
+              ["Work, not people.", "The Chaser only asks about stuck or overdue items."],
+              ["Nothing hidden.", "Each person sees what the agents recorded about them."],
+              ["Not on autopilot.", "A person approves every write."],
+              ["No money involved.", "Risk is measured in days, never cost."],
+              ["Fictional data.", "Every person, client and project is made up."],
             ].map(([t, d]) => (
               <li key={t} className="flex gap-2">
                 <span className="mt-0.5 text-good-ink" aria-hidden>
@@ -651,20 +655,20 @@ export default async function Home() {
         <h2 id="next-title" className="text-2xl font-semibold tracking-tight text-ink">
           What comes next
         </h2>
-        <p className="mt-2 max-w-2xl text-ink-2">The same agents and checks, in more places.</p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="card mt-4 grid gap-x-6 gap-y-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            ["The brief in Slack and Teams", "The morning brief, and its approve buttons, where people already work."],
-            ["More connectors", "Azure DevOps, GitLab and Linear adapters on the same MCP contract."],
-            ["A portfolio view", "Every PD's risks on one page for a head of delivery, ranked by days late."],
-            ["Real-time alerts", "When a ticket or pull request changes, re-run only the agents it affects."],
-            ["Learning from outcomes", "Compare forecasts with real landing dates and tune confidence per team."],
-            ["Async stand-ups", "The Chaser checks in through chat and feeds the answers into the brief."],
+            ["Slack and Teams", "The brief and approvals in chat"],
+            ["More connectors", "Azure DevOps, GitLab, Linear over MCP"],
+            ["Portfolio view", "Every PD's risks for a head of delivery"],
+            ["Real-time alerts", "Re-run only the agents a change affects"],
+            ["Learns from outcomes", "Tunes forecasts against real landings"],
+            ["Async stand-ups", "The Chaser checks in through chat"],
           ].map(([t, d]) => (
-            <div key={t} className="card p-5">
-              <span className="rounded-full bg-accent-wash px-2 py-0.5 text-[11px] font-medium text-accent-ink">Next</span>
-              <h3 className="mt-2.5 font-semibold text-ink">{t}</h3>
-              <p className="mt-1 text-sm text-pretty text-ink-2">{d}</p>
+            <div key={t} className="flex items-start gap-2.5">
+              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <p className="text-sm">
+                <span className="font-medium text-ink">{t}</span> <span className="text-ink-2">· {d}</span>
+              </p>
             </div>
           ))}
         </div>

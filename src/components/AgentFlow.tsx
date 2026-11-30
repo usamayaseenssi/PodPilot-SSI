@@ -1,51 +1,61 @@
 // Landing-page workflow diagram: both PodPilot flows, with each step marked as an AI agent (model),
-// a code step (computed, checkable) or a person (approval). Plain HTML so it wraps on any screen.
+// a code step (computed, checkable) or a person (approval). Plain HTML so it wraps on any screen:
+// a row with drawn connectors on wide screens, a column on phones.
 import type { CSSProperties, ReactNode } from "react";
 
 type Kind = "ai" | "code" | "person" | "system";
 type Node = { kind: Kind; title: string; note?: string; chips?: string[]; loop?: string };
 
 const STYLE: Record<Kind, string> = {
-  ai: "border-accent bg-accent text-white shadow-[0_8px_20px_-10px_var(--accent)]",
+  ai: "border-accent bg-accent text-white shadow-[0_10px_24px_-12px_var(--accent)]",
   code: "border-line bg-surface text-ink",
   person: "border-warn bg-warn/15 text-ink",
-  system: "border-dashed border-line bg-surface-2 text-ink",
+  system: "border-dashed border-axis bg-surface-2 text-ink",
 };
 
 function Badge({ kind }: { kind: Kind }) {
-  if (kind === "ai") return <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide">AI agent</span>;
-  if (kind === "person") return <span className="rounded bg-warn/30 px-1.5 py-0.5 text-[10px] font-semibold text-warn-ink">You approve</span>;
-  if (kind === "code") return <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-ink-2">Code</span>;
-  return null;
+  const cls = "rounded px-1.5 py-0.5 text-[10px] font-semibold";
+  if (kind === "ai") return <span className={`${cls} bg-white/20 text-white`}>AI agent</span>;
+  if (kind === "person") return <span className={`${cls} bg-warn/30 text-warn-ink`}>You approve</span>;
+  if (kind === "code") return <span className={`${cls} bg-surface-2 text-ink-2`}>Code</span>;
+  return <span className={`${cls} bg-surface text-ink-2`}>Input / output</span>;
 }
 
-function Step({ n }: { n: Node }) {
+function Step({ n, i }: { n: Node; i: number }) {
   return (
-    <div className={`relative min-w-0 rounded-xl border px-3 py-2.5 ${STYLE[n.kind]}`}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-sm leading-tight font-semibold">{n.title}</span>
+    <div className={`pp-flow-step flex h-full min-w-0 flex-col rounded-xl border px-3 py-2.5 ${STYLE[n.kind]}`} style={{ "--i": i } as CSSProperties}>
+      <span className="text-[13px] leading-tight font-semibold">{n.title}</span>
+      <span className="mt-1.5">
         <Badge kind={n.kind} />
-      </div>
-      {n.note && <p className={`mt-1 text-xs leading-snug ${n.kind === "ai" ? "text-white/85" : "text-ink-2"}`}>{n.note}</p>}
+      </span>
+      {n.note && <p className={`mt-1.5 text-[11.5px] leading-snug ${n.kind === "ai" ? "text-white/85" : "text-ink-2"}`}>{n.note}</p>}
       {n.chips && (
-        <div className="mt-1.5 flex flex-wrap gap-1">
+        <div className="mt-2 flex flex-wrap gap-1">
           {n.chips.map((c) => (
-            <span key={c} className={`rounded px-1.5 py-0.5 text-[10px] ${n.kind === "ai" ? "bg-white/15 text-white" : "bg-surface-2 text-ink-2"}`}>
+            <span key={c} className={`rounded px-1.5 py-0.5 text-[10px] ${n.kind === "ai" ? "bg-white/15 text-white" : "bg-surface text-ink-2"}`}>
               {c}
             </span>
           ))}
         </div>
       )}
-      {n.loop && <p className="mt-1.5 text-[11px] font-medium text-crit">↺ {n.loop}</p>}
+      {n.loop && (
+        <p className="mt-auto pt-2 text-[11px] font-medium text-crit">
+          <span aria-hidden="true">↺ </span>
+          {n.loop}
+        </p>
+      )}
     </div>
   );
 }
 
+/** A drawn connector with dashes that flow toward the next step (down on phones, right on wide screens). */
 function Arrow() {
   return (
-    <span className="flex shrink-0 items-center justify-center text-ink-2" aria-hidden="true">
-      <span className="hidden lg:inline">→</span>
-      <span className="lg:hidden">↓</span>
+    <span className="flex shrink-0 items-center justify-center py-0.5 lg:w-7 lg:py-0" aria-hidden="true">
+      <svg viewBox="0 0 28 14" className="h-3.5 w-7 rotate-90 lg:rotate-0">
+        <line x1="1" y1="7" x2="20" y2="7" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" className="pp-dash" />
+        <path d="M19 2l7 5-7 5z" fill="var(--accent)" />
+      </svg>
     </span>
   );
 }
@@ -57,11 +67,11 @@ function Lane({ title, when, nodes, offset = 0 }: { title: string; when: ReactNo
         <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
         <span className="text-xs text-ink-2">{when}</span>
       </div>
-      <ol className="mt-3 flex flex-col gap-2 lg:flex-row lg:items-stretch" aria-label={title}>
+      <ol className="mt-3 flex flex-col lg:flex-row lg:items-stretch" aria-label={title}>
         {nodes.map((n, i) => (
-          <li key={n.title} className="flex flex-col gap-2 lg:min-w-0 lg:flex-1 lg:flex-row">
-            <div className="pp-flow-step rounded-xl lg:flex-1" style={{ "--i": i + offset } as CSSProperties}>
-              <Step n={n} />
+          <li key={n.title} className="flex flex-col lg:min-w-0 lg:flex-1 lg:flex-row lg:items-stretch">
+            <div className="min-w-0 lg:flex-1">
+              <Step n={n} i={i + offset} />
             </div>
             {i < nodes.length - 1 && <Arrow />}
           </li>
@@ -73,30 +83,32 @@ function Lane({ title, when, nodes, offset = 0 }: { title: string; when: ReactNo
 
 export function AgentFlow() {
   return (
-    <div className="card space-y-7 p-5 sm:p-6">
+    <div className="card space-y-8 p-5 sm:p-6">
       <Lane
         title="Every morning: the delivery brief"
         when="08:00 or on demand · about a minute"
         nodes={[
-          { kind: "system", title: "Your tools", note: "Read through MCP servers", chips: ["Jira", "GitHub", "Staffing", "Timesheets", "Client notes"] },
+          { kind: "system", title: "Your tools", note: "Jira, GitHub, staffing, timesheets and client notes, through MCP" },
           { kind: "code", title: "Orchestrator", note: "Hands each analyst a task card" },
-          { kind: "ai", title: "6 analysts + Chaser", note: "In parallel; the Chaser interviews owners of stuck work", chips: ["Schedule", "Code review", "Capacity", "Promises", "Effort", "Status"] },
-          { kind: "code", title: "Evidence Critic", note: "Every id must exist, every number must re-compute", loop: "sends weak findings back" },
+          { kind: "ai", title: "6 analysts", note: "Work in parallel", chips: ["Schedule", "Code review", "Capacity", "Promises", "Effort", "Status"] },
+          { kind: "ai", title: "Chaser", note: "Interviews the owners of stuck work" },
+          { kind: "code", title: "Evidence Critic", note: "Ids must exist; numbers must re-compute", loop: "sends weak findings back" },
           { kind: "code", title: "Correlate + plan", note: "Links risks; tests each fix on the forecast" },
           { kind: "ai", title: "Brief Writer", note: "A short brief, every line cited" },
-          { kind: "person", title: "PD", note: "Approves a fix; it becomes a Jira task" },
+          { kind: "person", title: "Project Director", note: "Approves a fix; it becomes a Jira task" },
         ]}
       />
       <Lane
         offset={0.5}
         title="After a client meeting: notes to Jira"
-        when="Paste notes · the lead decides"
+        when="Paste notes · the team lead decides"
         nodes={[
-          { kind: "system", title: "Meeting notes", note: "Pasted by the PD" },
+          { kind: "system", title: "Meeting notes", note: "Pasted by the Project Director" },
           { kind: "ai", title: "Decision Extractor", note: "Types each request; quotes must be word for word" },
           { kind: "code", title: "Impact Analyst", note: "Prices each request in days on the forecast" },
           { kind: "person", title: "Lead accepts", note: "Or dismisses it" },
-          { kind: "ai", title: "Planner + Assignment", note: "Sub-tasks with estimates; people picked from vetted candidates" },
+          { kind: "ai", title: "Planner", note: "Sub-tasks with PERT estimates" },
+          { kind: "ai", title: "Assignment", note: "Picks people from candidates code has vetted" },
           { kind: "person", title: "Lead approves", note: "Only when every sub-task has a person" },
           { kind: "system", title: "Jira tickets", note: "Created once, never duplicated" },
         ]}
@@ -111,7 +123,13 @@ export function AgentFlow() {
         <span className="flex items-center gap-1.5">
           <span className="size-3 rounded border border-warn bg-warn/15" aria-hidden="true" /> A person approves
         </span>
-        <span>Agents hand work over with typed, A2A-style messages.</span>
+        <span className="flex items-center gap-1.5">
+          <svg viewBox="0 0 28 14" className="h-3 w-6" aria-hidden="true">
+            <line x1="1" y1="7" x2="20" y2="7" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+            <path d="M19 2l7 5-7 5z" fill="var(--accent)" />
+          </svg>
+          Typed, A2A-style handoff
+        </span>
       </div>
     </div>
   );

@@ -179,6 +179,9 @@ body {
   3% { box-shadow: 0 0 0 4px rgba(42, 120, 214, .35); transform: translateY(-2px); }
 }
 .pp-flow-step { animation: pp-signal 7s ease-in-out infinite; animation-delay: calc(var(--i) * 0.7s); }
+/* Dashes flowing along each connector in the workflow diagram. */
+@keyframes pp-dash { to { stroke-dashoffset: -14; } }
+.pp-dash { stroke-dasharray: 4 3; animation: pp-dash 1.2s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .pp-rise, .pp-flow-step { animation: none; }
+  .pp-rise, .pp-flow-step, .pp-dash { animation: none; }
 }
