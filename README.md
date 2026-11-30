@@ -22,7 +22,9 @@ a model. **Reset my demo**, at the top of every page, clears only your own chang
 
 **Live app:** https://podpilot-ssi.vercel.app · press **Start here** for the 3-minute guided demo.
 
-[![PodPilot in 22 seconds](public/demo/podpilot-overview.jpg)](https://podpilot-ssi.vercel.app/demo/podpilot-overview.mp4)
+[![PodPilot video tour](public/demo/podpilot-tour.jpg)](https://podpilot-ssi.vercel.app/demo/podpilot-tour.mp4)
+
+**Video tour (2 min, every feature explained):** [watch it](https://podpilot-ssi.vercel.app/demo/podpilot-tour.mp4).
 
 **22-second overview:** [watch it](https://podpilot-ssi.vercel.app/demo/podpilot-overview.mp4) (with sound).
 

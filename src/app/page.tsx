@@ -256,7 +256,7 @@ export default async function Home() {
   return (
     <div className="mx-auto max-w-6xl space-y-14 pb-10">
       {/* Hero: the moment the product exists for. */}
-      <section className="grid gap-8 pt-2 lg:grid-cols-[1.25fr_1fr] lg:items-center">
+      <section className="grid gap-8 pt-2 lg:grid-cols-[1fr_1.15fr] lg:items-center">
         <div>
           <p className="text-sm font-medium text-accent-ink">PodPilot · for Project Directors and team leads</p>
           <h1 className="mt-3 text-[34px] leading-[1.1] font-semibold tracking-tight text-balance text-ink sm:text-[44px]">
@@ -282,52 +282,36 @@ export default async function Home() {
               Open a dashboard
             </a>
           </div>
-          <a href="/demo/podpilot-demo.mp4" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-accent-ink hover:underline">
-            Or watch the 3-minute demo video
-          </a>
-          <span className="mx-2 text-ink-2" aria-hidden="true">·</span>
-          <a href="/demo/podpilot-overview.mp4" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-accent-ink hover:underline">
-            the 22-second overview
-          </a>
         </div>
 
-        <figure className="card p-5" aria-label="Example: reported status against the data">
-          <figcaption className="text-xs text-ink-2">
-            Nova · {nova.project.client} · last week&apos;s status report against today&apos;s records
-          </figcaption>
-          <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div className="rounded-lg bg-surface-2 p-3 text-center">
-              <div className="text-[11px] text-ink-2">Reported</div>
-              <div className="mt-1.5 flex justify-center">
-                <StatusPill status={nova.reportedStatus} />
-              </div>
-            </div>
-            <span className="text-ink-2" aria-hidden="true">
-              →
+        <figure className="card overflow-hidden p-0" aria-label="Video tour: every PodPilot feature in two minutes">
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            controls
+            preload="metadata"
+            poster="/demo/podpilot-tour.jpg"
+            className="block aspect-video w-full bg-surface-2"
+            aria-label="PodPilot video tour, every feature in two minutes"
+          >
+            <source src="/demo/podpilot-tour.mp4" type="video/mp4" />
+          </video>
+          <figcaption className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-xs text-ink-2">
+            <span>
+              <strong className="font-medium text-ink">Every feature in two minutes.</strong> Unmute for music; full screen from the player.
             </span>
-            <div className="rounded-lg bg-crit/10 p-3 text-center">
-              <div className="text-[11px] text-ink-2">The data says</div>
-              <div className="mt-1.5 flex justify-center">
-                <StatusPill status={nova.computedStatus} />
-              </div>
-            </div>
-          </div>
-          <ul className="mt-4 space-y-1.5 text-sm">
-            {nova.statusChecks
-              .filter((c) => c.hit)
-              .slice(0, 3)
-              .map((c) => (
-                <li key={c.rule} className="flex gap-2">
-                  <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${c.level === "Red" ? "bg-crit" : "bg-warn"}`} aria-hidden="true" />
-                  <span className="text-ink">
-                    {c.rule} <span className="text-ink-2">({c.actual})</span>
-                  </span>
-                </li>
-              ))}
-          </ul>
-          <Link href={`/pd/${nova.project.pdId}/projects/nova#status-rules`} className="mt-4 inline-block text-xs font-medium text-accent-ink hover:underline">
-            See every rule for Nova
-          </Link>
+            <span>
+              <a href="/demo/podpilot-overview.mp4" target="_blank" rel="noreferrer" className="font-medium text-accent-ink hover:underline">
+                22-second overview
+              </a>
+              {" · "}
+              <a href="/demo/podpilot-demo.mp4" target="_blank" rel="noreferrer" className="font-medium text-accent-ink hover:underline">
+                3-minute walkthrough
+              </a>
+            </span>
+          </figcaption>
         </figure>
       </section>
 
